@@ -100,7 +100,7 @@ function startAuth(){if(!window.google?.accounts?.oauth2){toast("No se ha cargad
 async function loadTrips(){showState("loading");try{
  const meta=await api("?fields=sheets.properties");const first=meta.sheets?.[0]?.properties;if(!first)throw Error("La hoja no contiene ninguna pestaña.");sheetTitle=first.title;sheetNumericId=first.sheetId;
  let result=await api("/values/"+encodeURIComponent(quotedSheet()+"A:Z"));let rows=result.values||[];
- if(!rows.length){const labels=["Fecha","Operador","Origen","Destino","Vehículo","Calca o matrícula","Precio","Notas"];await api("/values/"+encodeURIComponent(quotedSheet()+"A1:H1")+":?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({values:[labels]})});rows=[labels]}
+ if(!rows.length){const labels=["Fecha","Operador","Origen","Destino","Vehículo","Calca o matrícula","Precio","Notas"];await api("/values/"+encodeURIComponent(quotedSheet()+"A1:H1")+"?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({values:[labels]})});rows=[labels]}
  headerRow=rows[0];columnMap={};
  headerRow.forEach((h,i)=>{const key=Object.keys(aliases).find(k=>aliases[k].some(a=>norm(a)===norm(h)));if(key&&!Number.isInteger(columnMap[key]))columnMap[key]=i});
  const missing=["date","operator","origin","destination"].filter(k=>!Number.isInteger(columnMap[k]));if(missing.length)throw Error("No reconozco estas columnas obligatorias en la primera fila: "+missing.join(", ")+". Revisa los encabezados de la pestaña principal.");
