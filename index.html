@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101812">
+<title>Mis viajes · 2027</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{color-scheme:dark;--bg:#101812;--panel:#17231b;--panel2:#1d2b21;--line:#304337;--muted:#9aab9e;--text:#f2f6f1;--lime:#c7f36b;--green:#86b84e;--red:#ff8b82;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -5%,#263b26 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1280px;margin:auto;padding:28px 28px 50px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:45px}.brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.mark{width:44px;height:44px;border-radius:13px;background:var(--lime);color:#152014;display:grid;place-items:center;font-size:23px;font-weight:900}.brand b{display:block;font-size:17px;letter-spacing:.02em}.brand small{font-size:10px;letter-spacing:.18em;color:var(--muted)}
+.topright{display:flex;align-items:center;gap:12px}.status{font-size:12px;color:var(--muted)}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7b887e;margin-right:8px}.status.on:before{background:var(--lime);box-shadow:0 0 10px #c7f36b88}
+.btn{border:1px solid var(--line);border-radius:11px;padding:10px 15px;background:#1b2920;color:var(--text);font-weight:650}.btn:hover{border-color:var(--lime)}.btn.primary{background:var(--lime);border-color:var(--lime);color:#182216}.btn.danger{color:var(--red)}.btn:disabled{opacity:.55;cursor:wait}
+.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:30px}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--lime);font-weight:750}.hero h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;line-height:1.04;margin:13px 0}.hero h1 em{font-family:Georgia,serif;font-weight:400;color:var(--lime)}.hero p{color:var(--muted);max-width:590px;margin:0}.year{font-size:12px;color:var(--muted);text-align:right}.year strong{display:block;font-size:42px;color:var(--lime);letter-spacing:-.06em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:25px}.stat{background:linear-gradient(145deg,#1d2d22,#162219);border:1px solid var(--line);border-radius:16px;padding:19px 21px}.stat span{font-size:10px;letter-spacing:.16em;color:var(--muted);font-weight:750}.stat strong{display:block;font-size:32px;letter-spacing:-.04em;margin:8px 0 1px}.stat small{color:var(--muted);font-size:12px}
+.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.panelhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:7px}.panelhead h2{margin:5px 0;font-size:22px;letter-spacing:-.03em}.hint{font-size:12px;color:var(--muted);margin:8px 0 19px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}.field span{font-size:12px;color:#c7d2c8;font-weight:650}.field input,.field textarea,.toolbar input,.toolbar select{width:100%;border:1px solid var(--line);border-radius:10px;background:#101a13;color:var(--text);padding:11px 12px;outline:none}.field input:focus,.field textarea:focus,.toolbar input:focus,.toolbar select:focus{border-color:var(--lime);box-shadow:0 0 0 3px #c7f36b1c}.field textarea{resize:vertical;min-height:84px}.field input::placeholder,.field textarea::placeholder{color:#708076}.actions{display:flex;gap:9px;margin-top:16px}.actions .primary{flex:1}.footnote{font-size:11px;color:var(--muted);margin:13px 0 0}.req{color:var(--lime)}
+.history{padding:22px}.historyhead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.historyhead h2{font-size:24px;letter-spacing:-.04em;margin:5px 0 0}.count{background:#26372a;border-radius:30px;padding:5px 10px;color:var(--lime);font-size:12px;font-weight:700}
+.toolbar{display:flex;gap:9px;margin-bottom:15px}.toolbar input{flex:1;min-width:90px}.toolbar select{max-width:190px}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:650px}th{text-align:left;font-size:10px;letter-spacing:.12em;color:var(--muted);padding:12px 13px;background:#1d2b21}td{padding:13px;border-top:1px solid #2b3a30;font-size:13px}tbody tr:hover{background:#ffffff06}.route{font-weight:700}.route small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}.money{white-space:nowrap;font-variant-numeric:tabular-nums}.rowactions{white-space:nowrap}.rowactions button{border:0;background:none;color:var(--muted);padding:4px 6px;font-size:12px}.rowactions button:hover{color:var(--lime)}.state{padding:35px 20px;text-align:center;color:var(--muted)}.state strong{display:block;color:var(--text);font-size:16px;margin-bottom:6px}.state.error strong{color:var(--red)}.hidden{display:none!important}.loading{display:inline-block;width:17px;height:17px;border:2px solid #91a18f;border-top-color:var(--lime);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);padding:12px 17px;border:1px solid var(--line);border-radius:12px;background:#25342a;color:var(--text);box-shadow:0 14px 40px #0006;opacity:0;pointer-events:none;transition:.2s;z-index:5;max-width:min(90vw,540px)}.toast.show{opacity:1;transform:translate(-50%,0)}footer{display:flex;justify-content:space-between;color:#809084;font-size:11px;margin-top:28px}
+@media(max-width:850px){.shell{padding:20px 16px 35px}.layout{grid-template-columns:1fr}.hero{align-items:start}.year{display:none}.history{padding:18px}.panel{padding:19px}}
+@media(max-width:560px){header{margin-bottom:30px}.status{display:none}.stats{gap:8px}.stat{padding:13px 12px}.stat strong{font-size:25px}.stat span{font-size:9px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.toolbar{flex-wrap:wrap}.toolbar input{flex-basis:100%}.toolbar select{max-width:none;flex:1}.hero h1{font-size:39px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+<a class="brand" href="./"><span class="mark">↗</span><span><b>mis viajes</b><small>REGISTRO PERSONAL</small></span></a>
+<div class="topright"><span id="status" class="status">Sin conectar</span><button id="connect" class="btn primary">Conectar Google</button><button id="disconnect" class="btn hidden">Desconectar</button></div>
+</header>
+<section class="hero"><div><div class="eyebrow">TU HISTORIAL DE TRANSPORTE</div><h1>Todos tus viajes,<br><em>en un mismo sitio.</em></h1><p>Guarda cada trayecto, consulta tu historial y lleva el control de tus viajes durante 2027.</p></div><div class="year"><strong>’27</strong>ON THE ROAD</div></section>
+<section class="stats">
+<div class="stat"><span>VIAJES REGISTRADOS</span><strong id="stat-trips">—</strong><small>trayectos en tu historial</small></div>
+<div class="stat"><span>GASTO TOTAL</span><strong id="stat-spend">—</strong><small>importe acumulado</small></div>
+<div class="stat"><span>OPERADORES</span><strong id="stat-operators">—</strong><small>empresas diferentes</small></div>
+</section>
+<div class="layout">
+<aside class="panel">
+<div class="panelhead"><div><div class="eyebrow">NUEVO REGISTRO</div><h2 id="form-title">Añadir un viaje</h2></div><span>✳</span></div>
+<p class="hint">Completa los datos del trayecto. Los cambios se guardan en tu hoja de Google.</p>
+<form id="trip-form">
+<input id="edit-row" type="hidden">
+<div class="grid">
+<label class="field full"><span>Fecha <b class="req">*</b></span><input id="date" type="date" required></label>
+<label class="field full"><span>Operador <b class="req">*</b></span><input id="operator" list="operators" placeholder="Ej. ALSA, FlixBus..." required maxlength="100"><datalist id="operators"></datalist></label>
+<label class="field"><span>Origen <b class="req">*</b></span><input id="origin" placeholder="Ciudad de salida" required maxlength="120"></label>
+<label class="field"><span>Destino <b class="req">*</b></span><input id="destination" placeholder="Ciudad de llegada" required maxlength="120"></label>
+<label class="field"><span>Vehículo</span><input id="vehicle" placeholder="Ej. Setra S 519 HD" maxlength="120"></label>
+<label class="field"><span>Calca / matrícula</span><input id="fleet" placeholder="Identificador" maxlength="60"></label>
+<label class="field full"><span>Precio (€)</span><input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+<label class="field full"><span>Notas</span><textarea id="notes" rows="3" placeholder="Detalles del viaje, incidencias, observaciones..." maxlength="1500"></textarea></label>
+</div>
+<div class="actions"><button id="save" class="btn primary" type="submit">Guardar viaje</button><button id="cancel" class="btn hidden" type="button">Cancelar</button></div>
+<p class="footnote"><span class="req">*</span> Campos obligatorios.</p>
+</form>
+</aside>
+<section class="panel history">
+<div class="historyhead"><div><div class="eyebrow">ARCHIVO PERSONAL</div><h2>Mis trayectos <span id="count" class="count">0</span></h2></div><button id="refresh" class="btn" title="Actualizar viajes">↻ Actualizar</button></div>
+<div class="toolbar"><input id="search" type="search" placeholder="Buscar operador, ciudad o vehículo..."><select id="operator-filter" aria-label="Filtrar por operador"><option value="">Todos los operadores</option></select></div>
+<div id="loading" class="state"><span class="loading"></span><strong>Conecta tu Google Sheets</strong>Inicia sesión con la cuenta que tiene acceso a tu hoja para cargar tus viajes.</div>
+<div id="empty" class="state hidden"><strong>Todavía no hay viajes</strong>Cuando guardes tu primer trayecto, aparecerá aquí.</div>
+<div id="error" class="state error hidden"><strong>No se ha podido cargar la hoja</strong><span id="error-text"></span><br><button id="retry" class="btn" style="margin-top:12px">Reintentar</button></div>
+<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+</section>
+</div>
+<footer><span>VIAJES · 2027</span><span>Tu historial, siempre contigo.</span></footer>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+"use strict";
+const SHEET_ID = "1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY";
+const CLIENT_ID = "PEGA_AQUI_TU_CLIENT_ID.apps.googleusercontent.com";
+const SCOPE = "https://www.googleapis.com/auth/spreadsheets";
+const $ = id => document.getElementById(id);
+const fields = ["date","operator","origin","destination","vehicle","fleet","price","notes"];
+const aliases = {
+ date:["fecha","date"], operator:["operador","operator"], origin:["origen","origin"],
+ destination:["destino","destination"], vehicle:["vehiculo","vehicle"],
+ fleet:["calca","calcamatricula","calcao matricula","matricula","fleet","identificador"],
+ price:["precio","price"], notes:["notas","notes","observaciones"]
+};
+let tokenClient=null, accessToken=null, sheetTitle="", sheetNumericId=null, headerRow=[], columnMap={}, trips=[], lastLoaded=null;
+function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
+function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3400)}
+function setConnected(on){$("status").textContent=on?"Conectado a Google Sheets":"Sin conectar";$("status").classList.toggle("on",on);$("connect").classList.toggle("hidden",on);$("disconnect").classList.toggle("hidden",!on)}
+function showState(state,message=""){["loading","empty","error","table-wrap"].forEach(id=>$(id).classList.toggle("hidden",id!==state));if(message)$("error-text").textContent=message}
+function money(n){return new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(Number(n)||0)}
+function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");const n=Number(s);return Number.isFinite(n)?n:""}
+function dateForInput(v){if(!v)return "";const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}
+function showDate(v){const d=dateForInput(v);if(!d)return v||"—";return new Date(d+"T12:00:00").toLocaleDateString("es-ES")}
+function quotedSheet(){return "'"+sheetTitle.replace(/'/g,"''")+"'!"}
+async function api(path,options={}){if(!accessToken)throw Error("Conecta primero tu cuenta de Google.");const res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+path,{...options,headers:{"Authorization":"Bearer "+accessToken,"Content-Type":"application/json",...(options.headers||{})}});const body=await res.json().catch(()=>({}));if(!res.ok)throw Error(body.error?.message||"Error de Google Sheets ("+res.status+").");return body}
+function startAuth(){if(!window.google?.accounts?.oauth2){toast("No se ha cargado el inicio de sesión de Google. Recarga la página.");return}if(CLIENT_ID.startsWith("PEGA_AQUI")){toast("Antes debes configurar tu Client ID de Google en index.html.");return}
+ tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){toast("No se pudo iniciar sesión: "+response.error);return}accessToken=response.access_token;setConnected(true);await loadTrips()}});tokenClient.requestAccessToken({prompt:"consent"});
+}
+async function loadTrips(){showState("loading");try{
+ const meta=await api("?fields=sheets.properties");const first=meta.sheets?.[0]?.properties;if(!first)throw Error("La hoja no contiene ninguna pestaña.");sheetTitle=first.title;sheetNumericId=first.sheetId;
+ let result=await api("/values/"+encodeURIComponent(quotedSheet()+"A:Z"));let rows=result.values||[];
+ if(!rows.length){const labels=["Fecha","Operador","Origen","Destino","Vehículo","Calca o matrícula","Precio","Notas"];await api("/values/"+encodeURIComponent(quotedSheet()+"A1:H1")+":?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({values:[labels]})});rows=[labels]}
+ headerRow=rows[0];columnMap={};
+ headerRow.forEach((h,i)=>{const key=Object.keys(aliases).find(k=>aliases[k].some(a=>norm(a)===norm(h)));if(key&&!Number.isInteger(columnMap[key]))columnMap[key]=i});
+ const missing=["date","operator","origin","destination"].filter(k=>!Number.isInteger(columnMap[k]));if(missing.length)throw Error("No reconozco estas columnas obligatorias en la primera fila: "+missing.join(", ")+". Revisa los encabezados de la pestaña principal.");
+ trips=rows.slice(1).map((r,i)=>({row:i+2,values:r, date:r[columnMap.date]||"",operator:r[columnMap.operator]||"",origin:r[columnMap.origin]||"",destination:r[columnMap.destination]||"",vehicle:r[columnMap.vehicle]||"",fleet:r[columnMap.fleet]||"",price:parsePrice(r[columnMap.price]),notes:r[columnMap.notes]||""})).filter(t=>t.values.some(v=>String(v??"").trim()!==""));
+ lastLoaded=new Date();render();setConnected(true);
+ }catch(e){showState("error",e.message);toast(e.message)}}
+function render(){const q=$("search").value.trim().toLowerCase(),op=$("operator-filter").value;const operators=[...new Set(trips.map(t=>t.operator).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));const old=$("operator-filter").value;$("operator-filter").innerHTML='<option value="">Todos los operadores</option>'+operators.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");$("operator-filter").value=operators.includes(old)?old:"";
+ const total=trips.reduce((s,t)=>s+(Number(t.price)||0),0);$("stat-trips").textContent=trips.length.toLocaleString("es-ES");$("stat-spend").textContent=money(total);$("stat-operators").textContent=operators.length.toLocaleString("es-ES");$("count").textContent=trips.length;
+ $("operators").innerHTML=operators.map(o=>'<option value="'+esc(o)+'"></option>').join("");
+ const visible=[...trips].filter(t=>(!op||t.operator===op)&&(!q||[t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>dateForInput(b.date).localeCompare(dateForInput(a.date)));
+ if(!trips.length){showState("empty");return}if(!visible.length){showState("empty");$("empty").querySelector("strong").textContent="No hay resultados";$("empty").lastChild.textContent="Prueba con otra búsqueda o filtro.";return}
+ showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
+ $("last-updated")?.textContent;
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function formData(){const d={};fields.forEach(k=>d[k]=$(k).value.trim());d.price=parsePrice(d.price);if(d.price!==""&&d.price<0)throw Error("El precio no puede ser negativo.");return d}
+function rowFromForm(d,existing=[]){const row=[...existing];for(const k of fields){if(Number.isInteger(columnMap[k]))row[columnMap[k]]=d[k]??""}return row}
+async function save(e){e.preventDefault();if(!accessToken){toast("Conecta Google antes de guardar.");return}if(!$("trip-form").reportValidity())return;const btn=$("save");btn.disabled=true;btn.textContent="Guardando…";try{
+ const d=formData(),edit=Number($("edit-row").value);if(edit){const t=trips.find(x=>x.row===edit);if(!t)throw Error("No encuentro ese registro; actualiza la lista.");const row=rowFromForm(d,t.values);await api("/values:batchUpdate",{method:"POST",body:JSON.stringify({valueInputOption:"USER_ENTERED",data:[{range:quotedSheet()+"A"+edit+":Z"+edit,values:[row]}]})});toast("Viaje actualizado en Google Sheets.");}
+ else{const row=rowFromForm(d);await api("/values/"+encodeURIComponent(quotedSheet()+"A:Z")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[row]})});toast("Viaje guardado en Google Sheets.");}
+ resetForm();await loadTrips();
+ }catch(err){toast(err.message)}finally{btn.disabled=false;btn.textContent=$("edit-row").value?"Guardar cambios":"Guardar viaje"}}
+function resetForm(){$("trip-form").reset();$("edit-row").value="";$("form-title").textContent="Añadir un viaje";$("save").textContent="Guardar viaje";$("cancel").classList.add("hidden")}
+function editTrip(row){const t=trips.find(x=>x.row===row);if(!t)return;fields.forEach(k=>$(k).value=k==="price"?(t[k]??""):k==="date"?dateForInput(t[k]):t[k]||"");$("edit-row").value=row;$("form-title").textContent="Editar viaje";$("save").textContent="Guardar cambios";$("cancel").classList.remove("hidden");$("date").focus();window.scrollTo({top:0,behavior:"smooth"})}
+async function deleteTrip(row){const t=trips.find(x=>x.row===row);if(!t)return;if(!confirm("¿Seguro que quieres eliminar el viaje "+t.origin+" → "+t.destination+"? Esta acción también lo borrará de Google Sheets."))return;try{await api(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:sheetNumericId,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});if(Number($("edit-row").value)===row)resetForm();toast("Viaje eliminado.");await loadTrips()}catch(e){toast(e.message)}}
+$("connect").addEventListener("click",startAuth);$("disconnect").addEventListener("click",()=>{if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});accessToken=null;trips=[];setConnected(false);showState("loading");$("stat-trips").textContent="—";$("stat-spend").textContent="—";$("stat-operators").textContent="—";toast("Sesión desconectada.")});
+$("trip-form").addEventListener("submit",save);$("cancel").addEventListener("click",resetForm);$("refresh").addEventListener("click",()=>accessToken?loadTrips():toast("Conecta primero tu cuenta de Google."));$("retry").addEventListener("click",loadTrips);$("search").addEventListener("input",render);$("operator-filter").addEventListener("change",render);
+$("tbody").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit)editTrip(Number(edit.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
+$("date").value=new Date().toISOString().slice(0,10);
+})();
+</script>
+</body>
+</html>
