@@ -63,7 +63,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:18px;ma
 <div id="loading" class="state"><span class="loading"></span><strong>Conecta tu Google Sheets</strong>Inicia sesión con la cuenta que tiene acceso a tu hoja para cargar tus viajes.</div>
 <div id="empty" class="state hidden"><strong>Todavía no hay viajes</strong>Cuando guardes tu primer trayecto, aparecerá aquí.</div>
 <div id="error" class="state error hidden"><strong>No se ha podido cargar la hoja</strong><span id="error-text"></span><br><button id="retry" class="btn" style="margin-top:12px">Reintentar</button></div>
-<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th>NOTAS</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>Nº VIAJE</th><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th>NOTAS</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
 </section>
 </div>
 <footer><span>VIAJES · 2027</span><span>Tu historial, siempre contigo.</span></footer>
@@ -76,14 +76,11 @@ const SHEET_ID = "1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY";
 const CLIENT_ID = "PEGA_AQUI_TU_CLIENT_ID.apps.googleusercontent.com";
 const SCOPE = "https://www.googleapis.com/auth/spreadsheets";
 const $ = id => document.getElementById(id);
+const TAB_NAME = "Línea Regular";
 const fields = ["date","operator","origin","destination","vehicle","fleet","price","notes"];
-const aliases = {
- date:["fecha","date"], operator:["operador","operator"], origin:["origen","origin"],
- destination:["destino","destination"], vehicle:["vehiculo","vehicle"],
- fleet:["calca","calcamatricula","calcao matricula","matricula","fleet","identificador"],
- price:["precio","price"], notes:["notas","notes","observaciones"]
-};
-let tokenClient=null, accessToken=null, sheetTitle="", sheetNumericId=null, headerRow=[], columnMap={}, trips=[], lastLoaded=null;
+const FIXED_COLUMNS = {date:1,operator:2,origin:3,destination:4,vehicle:5,fleet:6,price:7,notes:8};
+
+let tokenClient=null, accessToken=null, sheetTitle=TAB_NAME, sheetNumericId=null, trips=[], lastLoaded=null;
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
 function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3400)}
 function setConnected(on){$("status").textContent=on?"Conectado a Google Sheets":"Sin conectar";$("status").classList.toggle("on",on);$("connect").classList.toggle("hidden",on);$("disconnect").classList.toggle("hidden",!on)}
@@ -92,35 +89,32 @@ function money(n){return new Intl.NumberFormat("es-ES",{style:"currency",currenc
 function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");const n=Number(s);return Number.isFinite(n)?n:""}
 function dateForInput(v){if(!v)return "";const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}
 function showDate(v){const d=dateForInput(v);if(!d)return v||"—";return new Date(d+"T12:00:00").toLocaleDateString("es-ES")}
-function quotedSheet(){return "'"+sheetTitle.replace(/'/g,"''")+"'!"}
+function quotedSheet(){return "'"+TAB_NAME.replace(/'/g,"''")+"'!"}
 async function api(path,options={}){if(!accessToken)throw Error("Conecta primero tu cuenta de Google.");const res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+path,{...options,headers:{"Authorization":"Bearer "+accessToken,"Content-Type":"application/json",...(options.headers||{})}});const body=await res.json().catch(()=>({}));if(!res.ok)throw Error(body.error?.message||"Error de Google Sheets ("+res.status+").");return body}
 function startAuth(){if(!window.google?.accounts?.oauth2){toast("No se ha cargado el inicio de sesión de Google. Recarga la página.");return}if(CLIENT_ID.startsWith("PEGA_AQUI")){toast("Antes debes configurar tu Client ID de Google en index.html.");return}
  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){toast("No se pudo iniciar sesión: "+response.error);return}accessToken=response.access_token;setConnected(true);await loadTrips()}});tokenClient.requestAccessToken({prompt:"consent"});
 }
 async function loadTrips(){showState("loading");try{
- const meta=await api("?fields=sheets.properties");const first=meta.sheets?.[0]?.properties;if(!first)throw Error("La hoja no contiene ninguna pestaña.");sheetTitle=first.title;sheetNumericId=first.sheetId;
- let result=await api("/values/"+encodeURIComponent(quotedSheet()+"A:Z"));let rows=result.values||[];
- if(!rows.length){const labels=["Fecha","Operador","Origen","Destino","Vehículo","Calca o matrícula","Precio","Notas"];await api("/values/"+encodeURIComponent(quotedSheet()+"A1:H1")+"?valueInputOption=USER_ENTERED",{method:"PUT",body:JSON.stringify({values:[labels]})});rows=[labels]}
- headerRow=rows[0];columnMap={};
- headerRow.forEach((h,i)=>{const key=Object.keys(aliases).find(k=>aliases[k].some(a=>norm(a)===norm(h)));if(key&&!Number.isInteger(columnMap[key]))columnMap[key]=i});
- const missing=["date","operator","origin","destination"].filter(k=>!Number.isInteger(columnMap[k]));if(missing.length)throw Error("No reconozco estas columnas obligatorias en la primera fila: "+missing.join(", ")+". Revisa los encabezados de la pestaña principal.");
- trips=rows.slice(1).map((r,i)=>({row:i+2,values:r, date:r[columnMap.date]||"",operator:r[columnMap.operator]||"",origin:r[columnMap.origin]||"",destination:r[columnMap.destination]||"",vehicle:r[columnMap.vehicle]||"",fleet:r[columnMap.fleet]||"",price:parsePrice(r[columnMap.price]),notes:r[columnMap.notes]||""})).filter(t=>t.values.some(v=>String(v??"").trim()!==""));
+ const meta=await api("?fields=sheets.properties");const target=meta.sheets?.find(s=>s.properties?.title===TAB_NAME)?.properties;if(!target)throw Error('No encuentro la pestaña "'+TAB_NAME+'". Comprueba que el nombre sea exactamente igual.');sheetNumericId=target.sheetId;
+ const result=await api("/values/"+encodeURIComponent(quotedSheet()+"A:I"));const rows=result.values||[];
+ if(!rows.length)throw Error('La pestaña "'+TAB_NAME+'" está vacía. La aplicación no añadirá ni cambiará encabezados automáticamente.');
+ trips=rows.slice(1).map((r,i)=>({row:i+2,values:r,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",fleet:r[6]||"",price:parsePrice(r[7]),notes:r[8]||""})).filter(t=>t.values.some(v=>String(v??"").trim()!==""));
  lastLoaded=new Date();render();setConnected(true);
  }catch(e){showState("error",e.message);toast(e.message)}}
 function render(){const q=$("search").value.trim().toLowerCase(),op=$("operator-filter").value;const operators=[...new Set(trips.map(t=>t.operator).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));const old=$("operator-filter").value;$("operator-filter").innerHTML='<option value="">Todos los operadores</option>'+operators.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");$("operator-filter").value=operators.includes(old)?old:"";
  const total=trips.reduce((s,t)=>s+(Number(t.price)||0),0);$("stat-trips").textContent=trips.length.toLocaleString("es-ES");$("stat-spend").textContent=money(total);$("stat-operators").textContent=operators.length.toLocaleString("es-ES");$("count").textContent=trips.length;
  $("operators").innerHTML=operators.map(o=>'<option value="'+esc(o)+'"></option>').join("");
- const visible=[...trips].filter(t=>(!op||t.operator===op)&&(!q||[t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>dateForInput(b.date).localeCompare(dateForInput(a.date)));
+ const visible=[...trips].filter(t=>(!op||t.operator===op)&&(!q||[t.tripNo,t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>dateForInput(b.date).localeCompare(dateForInput(a.date)));
  if(!trips.length){showState("empty");return}if(!visible.length){showState("empty");$("empty").querySelector("strong").textContent="No hay resultados";$("empty").lastChild.textContent="Prueba con otra búsqueda o filtro.";return}
- showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td title="'+esc(t.notes)+'">'+esc((t.notes||"").slice(0,55))+(t.notes&&t.notes.length>55?"…":"")+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
+ showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(t.tripNo||"—")+'</td><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td title="'+esc(t.notes)+'">'+esc((t.notes||"").slice(0,55))+(t.notes&&t.notes.length>55?"…":"")+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
  $("last-updated")?.textContent;
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function formData(){const d={};fields.forEach(k=>d[k]=$(k).value.trim());d.price=parsePrice(d.price);if(d.price!==""&&d.price<0)throw Error("El precio no puede ser negativo.");return d}
-function rowFromForm(d,existing=[]){const row=[...existing];for(const k of fields){if(Number.isInteger(columnMap[k]))row[columnMap[k]]=d[k]??""}return row}
+function rowFromForm(d,tripNo){return [tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.fleet,d.price,d.notes]}
 async function save(e){e.preventDefault();if(!accessToken){toast("Conecta Google antes de guardar.");return}if(!$("trip-form").reportValidity())return;const btn=$("save");btn.disabled=true;btn.textContent="Guardando…";try{
- const d=formData(),edit=Number($("edit-row").value);if(edit){const t=trips.find(x=>x.row===edit);if(!t)throw Error("No encuentro ese registro; actualiza la lista.");const row=rowFromForm(d,t.values);await api("/values:batchUpdate",{method:"POST",body:JSON.stringify({valueInputOption:"USER_ENTERED",data:[{range:quotedSheet()+"A"+edit+":Z"+edit,values:[row]}]})});toast("Viaje actualizado en Google Sheets.");}
- else{const row=rowFromForm(d);await api("/values/"+encodeURIComponent(quotedSheet()+"A:Z")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[row]})});toast("Viaje guardado en Google Sheets.");}
+ const d=formData(),edit=Number($("edit-row").value);if(edit){const t=trips.find(x=>x.row===edit);if(!t)throw Error("No encuentro ese registro; actualiza la lista.");const row=rowFromForm(d,t.tripNo);await api("/values:batchUpdate",{method:"POST",body:JSON.stringify({valueInputOption:"USER_ENTERED",data:[{range:quotedSheet()+"A"+edit+":I"+edit,values:[row]}]})});toast("Viaje actualizado en Google Sheets.");}
+ else{const nextNo=Math.max(0,...trips.map(t=>Number.parseInt(String(t.tripNo).replace(/[^0-9]/g,""),10)||0))+1;const row=rowFromForm(d,nextNo);await api("/values/"+encodeURIComponent(quotedSheet()+"A:I")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[row]})});toast("Viaje guardado en Google Sheets.");}
  resetForm();await loadTrips();
  }catch(err){toast(err.message)}finally{btn.disabled=false;btn.textContent=$("edit-row").value?"Guardar cambios":"Guardar viaje"}}
 function resetForm(){$("trip-form").reset();$("edit-row").value="";$("form-title").textContent="Añadir un viaje";$("save").textContent="Guardar viaje";$("cancel").classList.add("hidden")}
