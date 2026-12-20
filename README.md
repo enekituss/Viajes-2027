@@ -65,20 +65,21 @@ La primera publicación puede tardar un poco en estar disponible.
 
 ## Estructura de la hoja
 
-La aplicación utiliza la primera pestaña de la hoja de cálculo y detecta los campos por sus encabezados, independientemente del orden:
+La aplicación utiliza específicamente la pestaña **Línea Regular** y respeta el orden fijo de sus nueve columnas:
 
-| Campo | Encabezado reconocido |
-|---|---|
-| Fecha | Fecha / Date |
-| Operador | Operador / Operator |
-| Origen | Origen / Origin |
-| Destino | Destino / Destination |
-| Vehículo | Vehículo / Vehicle |
-| Calca o matrícula | Calca, Calca / matrícula, Matrícula, Identificador |
-| Precio | Precio / Price |
-| Notas | Notas / Observaciones |
+| Columna | Campo | Uso |
+|---|---|---|
+| A | Número del viaje | Se conserva al editar; al añadir un viaje se asigna el siguiente número disponible. |
+| B | Fecha | Fecha del trayecto. |
+| C | Operador | Empresa de transporte. |
+| D | Origen | Ciudad o estación de salida. |
+| E | Destino | Ciudad o estación de llegada. |
+| F | Vehículo | Modelo o tipo de vehículo. |
+| G | Calca / Matrícula | Identificador del vehículo. |
+| H | Precio | Precio del billete en euros. |
+| I | Notas | Observaciones del trayecto. |
 
-Los campos obligatorios son fecha, operador, origen y destino. Si la primera pestaña está completamente vacía, la aplicación escribe automáticamente una fila con los ocho encabezados. Si ya hay datos, no cambia el orden ni elimina columnas.
+La primera fila se considera la fila de encabezados y los registros comienzan en la fila 2. La aplicación no crea encabezados, no reordena columnas y no escribe en ninguna otra pestaña. Los campos obligatorios del formulario son fecha, operador, origen y destino.
 
 ## Funciones
 
