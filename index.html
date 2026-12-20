@@ -63,7 +63,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:18px;ma
 <div id="loading" class="state"><span class="loading"></span><strong>Conecta tu Google Sheets</strong>Inicia sesión con la cuenta que tiene acceso a tu hoja para cargar tus viajes.</div>
 <div id="empty" class="state hidden"><strong>Todavía no hay viajes</strong>Cuando guardes tu primer trayecto, aparecerá aquí.</div>
 <div id="error" class="state error hidden"><strong>No se ha podido cargar la hoja</strong><span id="error-text"></span><br><button id="retry" class="btn" style="margin-top:12px">Reintentar</button></div>
-<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th>NOTAS</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
 </section>
 </div>
 <footer><span>VIAJES · 2027</span><span>Tu historial, siempre contigo.</span></footer>
@@ -112,7 +112,7 @@ function render(){const q=$("search").value.trim().toLowerCase(),op=$("operator-
  $("operators").innerHTML=operators.map(o=>'<option value="'+esc(o)+'"></option>').join("");
  const visible=[...trips].filter(t=>(!op||t.operator===op)&&(!q||[t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>dateForInput(b.date).localeCompare(dateForInput(a.date)));
  if(!trips.length){showState("empty");return}if(!visible.length){showState("empty");$("empty").querySelector("strong").textContent="No hay resultados";$("empty").lastChild.textContent="Prueba con otra búsqueda o filtro.";return}
- showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
+ showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td title="'+esc(t.notes)+'">'+esc((t.notes||"").slice(0,55))+(t.notes&&t.notes.length>55?"…":"")+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
  $("last-updated")?.textContent;
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
