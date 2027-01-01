@@ -1,8 +1,0 @@
-name = "viajes-2027-api"
-main = "src/index.js"
-compatibility_date = "2026-12-01"
-workers_dev = true
-
-[vars]
-GOOGLE_SHEET_ID = "1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY"
-ALLOWED_ORIGIN = "https://enekituss.github.io"
