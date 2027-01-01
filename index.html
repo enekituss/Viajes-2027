@@ -323,6 +323,9 @@ async function browserSheetsRequest(path,options){
    }
    await writeRange("Línea Regular","A1:AF"+output.length,output);return {rows:output};
   }
+  if(header[21]!=="Gasto del billete"){
+   await writeRange("Línea Regular","V1:V1",[["Gasto del billete"]]);rows[0][21]="Gasto del billete";
+  }
   if(header[12]!=="Duración"){
    const durations=[["Duración"],...rows.slice(1).map(r=>[formatDurationCell(r[12])])];
    await writeRange("Línea Regular","M1:M"+rows.length,durations);
@@ -721,7 +724,8 @@ async function saveInlineVehicle(){
 function renderVehicleSearchResults(){
  const q=norm($("vehicle-search").value),box=$("vehicle-search-results");
  if(!q){box.innerHTML="";box.classList.add("hidden");return}
- const found=fleetVehicles.filter(v=>norm([v.calca,v.registration,v.operator,v.model].join(" ")).includes(q));
+ const compact=q.replace(/[\s-]/g,"");
+ const found=fleetVehicles.filter(v=>[v.calca,v.registration,v.operator,v.model].some(x=>norm(x).includes(q)||norm(x).replace(/[\s-]/g,"").includes(compact)));
  box.classList.remove("hidden");
  box.innerHTML=found.length?found.map(v=>'<button type="button" class="catalog-item" style="width:100%;text-align:left;color:var(--text)" data-select-vehicle="'+v.row+'"><div><b>'+esc([v.calca&&"Calca: "+v.calca,v.registration&&"Matrícula: "+v.registration].filter(Boolean).join(" · "))+'</b><small>'+esc([v.operator,v.model].filter(Boolean).join(" · "))+'</small></div><span class="pill-note">Seleccionar</span></button>').join(""):'<div class="catalog-empty">No se ha encontrado ese vehículo. Puedes registrarlo aquí mismo.</div>';
 }
