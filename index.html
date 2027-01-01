@@ -100,15 +100,16 @@
    <section class="panel">
     <div class="panelhead"><div><div class="eyebrow">SINCRONIZACIÓN</div><div class="paneltitle">Google Sheets</div><div class="panelsub">Conexión directa mediante el inicio de sesión de Google, como en la versión anterior.</div></div></div>
     <div class="settingrow"><b>Conectar tu cuenta</b><p>Inicia sesión con la cuenta que tiene permisos de edición en la hoja. Una vez conectado, cada alta, edición o eliminación se guarda directamente en Google Sheets.</p><div style="margin-top:10px"><button type="button" class="btn primary" id="fallback-connect">Conectar Google</button></div></div>
-    <form class="configform" id="config-form">
-     <label class="field"><span>URL del servidor Cloudflare Worker</span><input id="worker-url" type="url" placeholder="https://viajes-2027-api.tucuenta.workers.dev/api" required></label>
-     <label class="field"><span>Clave privada de acceso a la aplicación</span><input id="app-key" type="password" placeholder="La clave configurada como APP_ACCESS_KEY" required autocomplete="new-password"></label>
-     <div class="formactions"><button type="submit" class="btn primary">Guardar conexión</button><button type="button" class="btn ghost" id="forget-key">Cerrar sesión</button></div>
-    </form>
     <div class="settingrow"><b id="settings-status">Google desconectado</b><p id="settings-detail">La autorización se realiza con Google Identity Services. La hoja permanece privada y los cambios se escriben directamente en ella.</p></div>
    </section>
    <section class="panel">
     <div class="panelhead"><div><div class="eyebrow">DATOS DE TRANSPORTE</div><div class="paneltitle">GTFS oficial de ALSA</div></div><span class="gtfsbadge">CONSULTA EN MEMORIA</span></div>
+    <div class="settingrow"><b>Proxy de descarga temporal</b><p>Configura aquí Cloudflare únicamente para acceder al feed GTFS. Google Sheets ya no depende de este servidor.</p></div>
+    <form class="configform" id="config-form">
+     <label class="field"><span>URL del servidor GTFS (Cloudflare Worker)</span><input id="worker-url" type="url" placeholder="https://viajes-2027-api.tucuenta.workers.dev/api" required></label>
+     <label class="field"><span>Clave de acceso del proxy GTFS</span><input id="app-key" type="password" placeholder="La clave APP_ACCESS_KEY de Cloudflare" required autocomplete="new-password"></label>
+     <div class="formactions"><button type="submit" class="btn primary">Guardar servidor GTFS</button><button type="button" class="btn ghost" id="forget-key">Borrar configuración GTFS</button></div>
+    </form>
     <div class="settingrow"><b>Origen del feed</b><p>Mobility Database, que recoge el conjunto de datos oficial publicado desde el Punto de Acceso Nacional español.</p></div>
     <div class="settingrow"><b>Consulta de servicios</b><p>La web compara origen, destino, fecha y hora aproximada, y recupera las paradas intermedias del mismo viaje programado.</p></div>
     <div class="settingrow"><b>Actualización</b><p>Al buscar un servicio se obtiene el feed vigente, se procesa temporalmente en memoria para consultar los horarios y las paradas, y se descarta al terminar. No se guarda una copia permanente ni se añade a Google Sheets.</p></div>
@@ -324,10 +325,10 @@ function chooseService(i){
 }
 function saveConfig(e){
  e.preventDefault();const url=$("worker-url").value.trim().replace(/\/+$/,""),key=$("app-key").value.trim();if(!/^https:\/\/.+\/api$/i.test(url)){toast("La URL debe terminar en /api y usar HTTPS.");return}if(!key){toast("Introduce la clave de acceso de la aplicación.");return}
- localStorage.setItem(STORE_URL,url);localStorage.setItem(STORE_KEY,key);toast("Configuración guardada en este navegador.");loadTrips();
+ localStorage.setItem(STORE_URL,url);localStorage.setItem(STORE_KEY,key);gtfs=null;gtfsPromise=null;toast("Proxy GTFS configurado en este navegador.");$("gtfs-status").textContent="Proxy guardado. El feed se consultará cuando busques un servicio.";
 }
-function loadConfigForm(){$("worker-url").value=getApiBase();$("app-key").value=getApiKey()}
-function forgetKey(){localStorage.removeItem(STORE_KEY);localStorage.removeItem(STORE_URL);trips=[];setConnection("bad","Configuración pendiente");renderAll();loadConfigForm();toast("Conexión local eliminada.")}
+function loadConfigForm(){$("worker-url").value=getApiBase();$("app-key").value=getApiKey();$("settings-status").textContent=accessToken?"Google Sheets conectado":"Google desconectado";}
+function forgetKey(){localStorage.removeItem(STORE_KEY);localStorage.removeItem(STORE_URL);gtfs=null;gtfsPromise=null;loadConfigForm();$("gtfs-status").textContent="Configura el proxy para consultar el GTFS.";toast("Configuración del proxy GTFS eliminada. La conexión de Google no se ha modificado.")}
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.goto)));
 $("trip-form").addEventListener("submit",saveTrip);$("cancel").addEventListener("click",resetForm);$("find-service").addEventListener("click",findAlsaServices);$("gtfs-results").addEventListener("click",e=>{const b=e.target.closest("[data-choose-service]");if(b)chooseService(Number(b.dataset.chooseService))});
