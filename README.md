@@ -60,6 +60,10 @@ Cuando Wrangler termine, te mostrará una URL parecida a:
 
 La URL y la clave de acceso se guardan en el almacenamiento local de ese navegador. No se guardan en el repositorio. La clave no es una credencial de Google: protege el acceso a tu API. Al borrar los datos del navegador tendrás que introducirla otra vez, pero no tendrás que volver a autorizar Google.
 
+### Acceso provisional antes de desplegar Cloudflare
+
+La interfaz incluye en Ajustes el botón **Conectar Google provisionalmente**. Sirve para seguir leyendo y modificando la hoja directamente desde el navegador mientras preparas el Worker. Este modo sí requiere renovar la autorización de Google al comenzar una nueva sesión. La conexión permanente y la consulta del GTFS pasan a funcionar al configurar el Worker.
+
 ## 2. Consulta de servicios y paradas ALSA
 
 La API consulta la ficha de ALSA en [Mobility Database](https://mobilitydatabase.org/feeds/gtfs/mdb-2825), que recoge el feed oficial publicado desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/ConjuntoDato/Detail/932).
