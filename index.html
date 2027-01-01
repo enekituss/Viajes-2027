@@ -289,7 +289,7 @@ async function applyTripSheetFormatting(sheetId){
   ?{updateBanding:{bandedRange:{bandedRangeId:band.bandedRangeId,rowProperties:{firstBandColor:{red:0.94,green:0.94,blue:0.94},secondBandColor:{red:1,green:1,blue:1}}},fields:"rowProperties.firstBandColor,rowProperties.secondBandColor"}}
   :{addBanding:{bandedRange:{range:{sheetId,startRowIndex:1,startColumnIndex:0,endColumnIndex:32},rowProperties:{firstBandColor:{red:0.94,green:0.94,blue:0.94},secondBandColor:{red:1,green:1,blue:1}}}}};
  await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[
-  {repeatCell:{range:{sheetId,startColumnIndex:0,endColumnIndex:32},cell:{userEnteredFormat:{backgroundColor:{red:1,green:1,blue:1},textFormat:{foregroundColor:{red:0,green:0,blue:0}}}},fields:"userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.foregroundColor"}},
+  {repeatCell:{range:{sheetId,startRowIndex:1,startColumnIndex:0,endColumnIndex:32},cell:{userEnteredFormat:{backgroundColor:null,textFormat:{foregroundColor:{red:0,green:0,blue:0}}}},fields:"userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.foregroundColor"}},
   {repeatCell:{range:{sheetId,startRowIndex:1,startColumnIndex:1,endColumnIndex:2},cell:{userEnteredFormat:{numberFormat:{type:"DATE",pattern:"dd/mm/yyyy"}}},fields:"userEnteredFormat.numberFormat"}},
   {repeatCell:{range:{sheetId,startRowIndex:1,startColumnIndex:16,endColumnIndex:17},cell:{userEnteredFormat:{wrapStrategy:"CLIP"}},fields:"userEnteredFormat.wrapStrategy"}},
   bandRequest
@@ -356,7 +356,16 @@ async function browserSheetsRequest(path,options){
  if(path==="/trips"&&options?.method==="POST"){
   const body=JSON.parse(options.body),old=await browserSheetsRequest("/trips"),max=Math.max(0,...old.rows.slice(1).map(r=>parseInt(String(r[0]||"").replace(/[^0-9]/g,""),10)||0));
   const values=[max+1,...body.values];while(values.length<TRIP_HEADERS.length)values.push("");
-  const result=await sheetsCall("/values/"+encodeURIComponent("'Línea Regular'!A:AF")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[values]})});return {ok:true,result};
+  const result=await sheetsCall("/values/"+encodeURIComponent("'Línea Regular'!A2:AF")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[values]})});
+  const match=String(result.updates?.updatedRange||"").match(/!A(\\d+):AF/);
+  if(match){
+   const rowIndex=Number(match[1])-1;
+   await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[
+    {repeatCell:{range:{sheetId:await ensureSheet("Línea Regular"),startRowIndex:rowIndex,endRowIndex:rowIndex+1,startColumnIndex:0,endColumnIndex:32},cell:{userEnteredFormat:{backgroundColor:null,textFormat:{foregroundColor:{red:0,green:0,blue:0}}}},fields:"userEnteredFormat.backgroundColor,userEnteredFormat.textFormat.foregroundColor"}},
+    {repeatCell:{range:{sheetId:await ensureSheet("Línea Regular"),startRowIndex:rowIndex,startColumnIndex:1,endColumnIndex:2},cell:{userEnteredFormat:{numberFormat:{type:"DATE",pattern:"dd/mm/yyyy"}}},fields:"userEnteredFormat.numberFormat"}}
+   ]})});
+  }
+  return {ok:true,result};
  }
  let m=path.match(/^\/trips\/(\d+)$/);
  if(m&&options?.method==="PUT"){const row=Number(m[1]),body=JSON.parse(options.body),values=body.values.slice();while(values.length<TRIP_HEADERS.length)values.push("");await writeRange("Línea Regular","A"+row+":AF"+row,[values]);return {ok:true}}
@@ -664,8 +673,13 @@ function formValues(){
  if(d.price<0)throw new Error("El precio del billete no puede ser negativo.");
  return d;
 }
+function sheetDateValue(value){
+ const match=String(value||"").match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
+ if(!match)return value||"";
+ return Math.round((Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3]))-Date.UTC(1899,11,30))/86400000);
+}
 function tripValues(d,tripNo){
- return [tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.calca,d.registration,d.price,d.notes,d.departure,d.arrival,formatDurationCell(d.durationMin),d.distanceKm,d.originCountry,d.destinationCountry,(d.stops||[]).map(s=>s.name).join(" → "),d.departureDelay,d.arrivalDelay,d.seat,d.passName,d.cost,d.currency,d.originLat,d.originLon,d.destinationLat,d.destinationLon,d.actualDeparture,d.actualArrival,d.routeGeometry,d.operatorNumber,d.legacyFleet||""];
+ return [tripNo,sheetDateValue(d.date),d.operator,d.origin,d.destination,d.vehicle,d.calca,d.registration,d.price,d.notes,d.departure,d.arrival,formatDurationCell(d.durationMin),d.distanceKm,d.originCountry,d.destinationCountry,(d.stops||[]).map(s=>s.name).join(" → "),d.departureDelay,d.arrivalDelay,d.seat,d.passName,d.cost,d.currency,d.originLat,d.originLon,d.destinationLat,d.destinationLon,d.actualDeparture,d.actualArrival,d.routeGeometry,d.operatorNumber,d.legacyFleet||""];
 }
 async function saveTrip(e){
  e.preventDefault();if(!$("trip-form").reportValidity())return;if(!accessToken){toast("Conecta Google antes de guardar.");return}
