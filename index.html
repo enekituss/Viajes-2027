@@ -256,7 +256,7 @@ async function sheetsCall(path,init){
  if(!accessToken)throw new Error("Conecta Google para acceder a tu hoja.");
  const res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+path,{...init,headers:{Authorization:"Bearer "+accessToken,"Content-Type":"application/json",...(init?.headers||{})}});
  const data=await res.json().catch(()=>({}));
- if(!res.ok){if(res.status===401){accessToken=null;setConnection("bad","La sesión de Google ha caducado. Reconecta Google.");}throw new Error(data.error?.message||"Google Sheets respondió con HTTP "+res.status)}
+ if(!res.ok){if(res.status===401){accessToken=null;setConnection("","Revalidando acceso de Google…");if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")requestGoogleToken("",true);}throw new Error(data.error?.message||"Google Sheets respondió con HTTP "+res.status)}
  return data;
 }
 async function sheetMetadata(){const d=await sheetsCall("?fields=sheets.properties");return d.sheets||[]}
