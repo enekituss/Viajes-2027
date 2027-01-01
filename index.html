@@ -278,7 +278,7 @@ async function browserSheetsRequest(path,options){
     const row=Array(TRIP_HEADERS.length).fill("");
     row[0]=old[0]||"";row[1]=old[1]||"";row[2]=old[2]||"";row[3]=old[3]||"";row[4]=old[4]||"";row[5]=old[5]||"";
     row[8]=old[7]||"";row[9]=old[8]||"";row[10]=old[9]||"";row[11]=old[10]||"";row[12]=old[11]||"";row[13]=old[12]||"";
-    row[14]=old[13]||"";row[15]=old[14]||"";row[16]=normalizeStopsCell(old[15]||"");
+    row[14]=old[13]||"";row[15]=old[14]||"";row[16]=normalizeStopsCell(old[15]||"",old[3]||"",old[4]||"");
     row[17]=old[16]||"";row[18]=old[17]||"";row[19]=old[18]||"";row[20]=old[19]||"";row[21]=old[20]||"";row[22]=old[21]||"";
     row[23]=old[22]||"";row[24]=old[23]||"";row[25]=old[24]||"";row[26]=old[25]||"";row[27]=old[26]||"";row[28]=old[27]||"";
     row[29]=old[28]||"";row[30]=old[29]||"";row[31]=old[6]||"";
@@ -286,7 +286,7 @@ async function browserSheetsRequest(path,options){
    }
    await writeRange("Línea Regular","A1:AF"+output.length,output);return {rows:output};
   }
-  const cleaned=rows.slice(1).map(r=>[normalizeStopsCell(r[16]||"")]);
+  const cleaned=rows.slice(1).map(r=>[normalizeStopsCell(r[16]||"",r[3]||"",r[4]||"")]);
   if(cleaned.some((r,i)=>r[0]!==String(rows[i+1][16]||""))){
    await writeRange("Línea Regular","Q2:Q"+rows.length,cleaned);
    rows.slice(1).forEach((r,i)=>{r[16]=cleaned[i][0]});
@@ -317,15 +317,16 @@ async function api(path,options){return browserSheetsRequest(path,options)}
 function canonicalOperator(v){const s=String(v||"").trim();return /^alsa(?:\b|[ -])/i.test(s)?"ALSA":s}
 function blankNum(v){return v===undefined||v===null||v===""?"":number(v)}
 function mapRows(rows){
- return (rows||[]).slice(1).map((r,i)=>({row:i+2,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",calca:r[6]||"",registration:r[7]||"",price:parsePrice(r[8]),notes:r[9]||"",departure:r[10]||"",arrival:r[11]||"",durationMin:blankNum(r[12]),distanceKm:blankNum(r[13]),originCountry:r[14]||"",destinationCountry:r[15]||"",stops:parseStopsCell(r[16]||""),departureDelay:r[17]||"",arrivalDelay:r[18]||"",seat:r[19]||"",passName:r[20]||"",cost:blankNum(r[21]),currency:r[22]||"EUR",originLat:blankNum(r[23]),originLon:blankNum(r[24]),destinationLat:blankNum(r[25]),destinationLon:blankNum(r[26]),actualDeparture:r[27]||"",actualArrival:r[28]||"",routeGeometry:r[29]||"",operatorNumber:r[30]||"",legacyFleet:r[31]||""})).filter(t=>[t.date,t.operator,t.origin,t.destination,t.vehicle,t.calca,t.registration,t.legacyFleet,t.notes].some(v=>String(v??"").trim()!==""));
+ return (rows||[]).slice(1).map((r,i)=>({row:i+2,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",calca:r[6]||"",registration:r[7]||"",price:parsePrice(r[8]),notes:r[9]||"",departure:r[10]||"",arrival:r[11]||"",durationMin:blankNum(r[12]),distanceKm:blankNum(r[13]),originCountry:r[14]||"",destinationCountry:r[15]||"",stops:parseStopsCell(r[16]||"",r[3]||"",r[4]||""),departureDelay:r[17]||"",arrivalDelay:r[18]||"",seat:r[19]||"",passName:r[20]||"",cost:blankNum(r[21]),currency:r[22]||"EUR",originLat:blankNum(r[23]),originLon:blankNum(r[24]),destinationLat:blankNum(r[25]),destinationLon:blankNum(r[26]),actualDeparture:r[27]||"",actualArrival:r[28]||"",routeGeometry:r[29]||"",operatorNumber:r[30]||"",legacyFleet:r[31]||""})).filter(t=>[t.date,t.operator,t.origin,t.destination,t.vehicle,t.calca,t.registration,t.legacyFleet,t.notes].some(v=>String(v??"").trim()!==""));
 }
-function parseStopsCell(raw){
+function parseStopsCell(raw,origin="",destination=""){
  if(!raw)return [];
  const parsed=safeJson(raw,null);
- if(Array.isArray(parsed))return parsed.map(x=>typeof x==="string"?x:x?.name).filter(Boolean).map(name=>({name:String(name)}));
- return String(raw).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(name=>({name}));
+ const names=Array.isArray(parsed)?parsed.map(x=>typeof x==="string"?x:x?.name).filter(Boolean).map(name=>String(name)):String(raw).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const endpoints=new Set([norm(origin),norm(destination)].filter(Boolean));
+ return names.filter(name=>!endpoints.has(norm(name))).map(name=>({name}));
 }
-function normalizeStopsCell(raw){return parseStopsCell(raw).map(s=>s.name).join("\n")}
+function normalizeStopsCell(raw,origin="",destination=""){return parseStopsCell(raw,origin,destination).map(s=>s.name).join("\n")}
 function vehicleIdentifier(t){
  const parts=[];if(t.calca)parts.push("Calca: "+t.calca);if(t.registration)parts.push("Matrícula: "+t.registration);
  if(!parts.length&&t.legacyFleet)parts.push("Anterior: "+t.legacyFleet);return parts.join(" · ")||"—";
