@@ -105,41 +105,35 @@ function sameSecret(a, b) {
 }
 
 async function latestGtfsZip(request, env, ctx, origin) {
-  // Try the newest Mobility Database archive first. If its download is
-  // temporarily gated or its page markup changes, use Transitland's current
-  // mirror of the same official Spanish NAP ALSA feed.
-  const urls = [];
-  try {
-    const page = await fetch("https://mobilitydatabase.org/feeds/gtfs/mdb-2825", {
-      headers: { "User-Agent": "Viajes-2027/1.0 (personal GTFS reader)" }
-    });
-    if (page.ok) {
-      const html = await page.text();
-      const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\s<>]+?\.zip/g)];
-      for (const match of matches) {
-        const url = match[0].replace(/&amp;/g, "&");
-        if (!urls.includes(url)) urls.push(url);
-      }
+  // El feed de ALSA publicado el 1 de enero de 2027 perdió parte de su
+  // cobertura de servicios y redujo el horizonte hasta el 31 de enero.
+  // Se priorizan las dos últimas versiones completas conocidas del archivo.
+  // No se usa automáticamente el feed más reciente: podría volver a omitir
+  // servicios de líneas regionales mientras el productor corrige su exportación.
+  const sources = [
+    {
+      version: "2026-12-29",
+      url: "https://files.mobilitydatabase.org/mdb-2825/mdb-2825-202612290005/mdb-2825-202612290005.zip"
+    },
+    {
+      version: "2026-12-28",
+      url: "https://files.mobilitydatabase.org/mdb-2825/mdb-2825-202612280141/mdb-2825-202612280141.zip"
     }
-  } catch (error) {
-    // The mirror below remains available if Mobility Database is unavailable.
-  }
+  ];
+  let lastError = "No se ha podido descargar ninguna de las versiones completas archivadas del GTFS de ALSA.";
 
-  urls.push("https://gtfs-source-feeds.transit.land/es-nap-1133.zip");
-  let lastError = "No se ha encontrado ninguna fuente de descarga del GTFS de ALSA.";
-
-  for (const downloadUrl of urls) {
+  for (const source of sources) {
     try {
-      const zip = await fetch(downloadUrl, {
+      const zip = await fetch(source.url, {
         headers: { "User-Agent": "Viajes-2027/1.0 (ALSA GTFS reader)" }
       });
       if (!zip.ok) {
-        lastError = "La descarga desde " + new URL(downloadUrl).hostname + " ha fallado con HTTP " + zip.status + ".";
+        lastError = "La versión " + source.version + " ha fallado con HTTP " + zip.status + ".";
         continue;
       }
       const contentType = zip.headers.get("Content-Type") || "";
       if (contentType.includes("text/html")) {
-        lastError = "La fuente " + new URL(downloadUrl).hostname + " ha devuelto una página HTML en lugar del ZIP GTFS.";
+        lastError = "La versión " + source.version + " ha devuelto HTML en lugar del ZIP GTFS.";
         continue;
       }
       return new Response(zip.body, {
@@ -149,9 +143,10 @@ async function latestGtfsZip(request, env, ctx, origin) {
           "Cache-Control": "no-store",
           "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Headers": "X-App-Key",
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
-          "Access-Control-Expose-Headers": "X-GTFS-Source",
-          "X-GTFS-Source": new URL(downloadUrl).hostname,
+          "Access-Control-Allow-Methods": "GET",
+          "Access-Control-Expose-Headers": "X-GTFS-Source, X-GTFS-Version",
+          "X-GTFS-Source": "Mobility Database archive",
+          "X-GTFS-Version": source.version,
           "Vary": "Origin"
         }
       });
@@ -159,7 +154,7 @@ async function latestGtfsZip(request, env, ctx, origin) {
       lastError = error && error.message ? error.message : lastError;
     }
   }
-  throw new Error("No se ha podido descargar el GTFS de ALSA. " + lastError);
+  throw new Error("No se ha podido descargar el GTFS completo archivado de ALSA. " + lastError);
 }
 
 export default {
