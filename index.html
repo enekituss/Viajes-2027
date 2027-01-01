@@ -146,7 +146,7 @@ function money(n){return new Intl.NumberFormat("es-ES",{style:"currency",currenc
 function dateInput(v){if(!v)return "";let s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");let d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}
 function showDate(v){let d=dateInput(v);return d?new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"}):"—"}
 function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
-function setConnection(kind,label){$("connection").className="connection "+kind;$("connection-text").textContent=label;$("settings-status").textContent=kind==="ok"?"Google Sheets conectado automáticamente":kind==="bad"?"Conexión pendiente":"Servidor configurado";$("settings-detail").textContent=kind==="ok"?"El servidor ha validado el acceso a tu hoja privada. No necesitas iniciar sesión con Google en cada visita.":label}
+function setConnection(kind,label){$("connection").className="connection "+kind;$("connection-text").textContent=label;$("settings-status").textContent=kind==="ok"?"Google Sheets conectado":kind==="bad"?"Google desconectado":"Conectando con Google";$("settings-detail").textContent=kind==="ok"?"Los cambios se escriben directamente en tu hoja privada de Google Sheets.":label}
 async function browserSheetsRequest(path,options){
  if(!accessToken)throw new Error("Conecta Google en Ajustes o configura Cloudflare.");
  const headers={"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"};
