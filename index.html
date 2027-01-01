@@ -3,127 +3,323 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101812">
-<title>Mis viajes · 2027</title>
+<meta name="theme-color" content="#101b2c">
+<title>Viajes 2027 · Panel personal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
-:root{color-scheme:dark;--bg:#101812;--panel:#17231b;--panel2:#1d2b21;--line:#304337;--muted:#9aab9e;--text:#f2f6f1;--lime:#c7f36b;--green:#86b84e;--red:#ff8b82;--radius:18px}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -5%,#263b26 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1280px;margin:auto;padding:28px 28px 50px}
-header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:45px}.brand{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}.mark{width:44px;height:44px;border-radius:13px;background:var(--lime);color:#152014;display:grid;place-items:center;font-size:23px;font-weight:900}.brand b{display:block;font-size:17px;letter-spacing:.02em}.brand small{font-size:10px;letter-spacing:.18em;color:var(--muted)}
-.topright{display:flex;align-items:center;gap:12px}.status{font-size:12px;color:var(--muted)}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7b887e;margin-right:8px}.status.on:before{background:var(--lime);box-shadow:0 0 10px #c7f36b88}
-.btn{border:1px solid var(--line);border-radius:11px;padding:10px 15px;background:#1b2920;color:var(--text);font-weight:650}.btn:hover{border-color:var(--lime)}.btn.primary{background:var(--lime);border-color:var(--lime);color:#182216}.btn.danger{color:var(--red)}.btn:disabled{opacity:.55;cursor:wait}
-.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:30px}.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--lime);font-weight:750}.hero h1{font-size:clamp(34px,5vw,62px);letter-spacing:-.055em;line-height:1.04;margin:13px 0}.hero h1 em{font-family:Georgia,serif;font-weight:400;color:var(--lime)}.hero p{color:var(--muted);max-width:590px;margin:0}.year{font-size:12px;color:var(--muted);text-align:right}.year strong{display:block;font-size:42px;color:var(--lime);letter-spacing:-.06em}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:25px}.stat{background:linear-gradient(145deg,#1d2d22,#162219);border:1px solid var(--line);border-radius:16px;padding:19px 21px}.stat span{font-size:10px;letter-spacing:.16em;color:var(--muted);font-weight:750}.stat strong{display:block;font-size:32px;letter-spacing:-.04em;margin:8px 0 1px}.stat small{color:var(--muted);font-size:12px}
-.layout{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;min-width:0}.panelhead{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:7px}.panelhead h2{margin:5px 0;font-size:22px;letter-spacing:-.03em}.hint{font-size:12px;color:var(--muted);margin:8px 0 19px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}.field span{font-size:12px;color:#c7d2c8;font-weight:650}.field input,.field textarea,.toolbar input,.toolbar select{width:100%;border:1px solid var(--line);border-radius:10px;background:#101a13;color:var(--text);padding:11px 12px;outline:none}.field input:focus,.field textarea:focus,.toolbar input:focus,.toolbar select:focus{border-color:var(--lime);box-shadow:0 0 0 3px #c7f36b1c}.field textarea{resize:vertical;min-height:84px}.field input::placeholder,.field textarea::placeholder{color:#708076}.actions{display:flex;gap:9px;margin-top:16px}.actions .primary{flex:1}.footnote{font-size:11px;color:var(--muted);margin:13px 0 0}.req{color:var(--lime)}
-.history{padding:22px}.historyhead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.historyhead h2{font-size:24px;letter-spacing:-.04em;margin:5px 0 0}.count{background:#26372a;border-radius:30px;padding:5px 10px;color:var(--lime);font-size:12px;font-weight:700}
-.toolbar{display:flex;gap:9px;margin-bottom:15px}.toolbar input{flex:1;min-width:90px}.toolbar select{max-width:190px}
-.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:650px}th{text-align:left;font-size:10px;letter-spacing:.12em;color:var(--muted);padding:12px 13px;background:#1d2b21}td{padding:13px;border-top:1px solid #2b3a30;font-size:13px}tbody tr:hover{background:#ffffff06}.route{font-weight:700}.route small{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:3px}.money{white-space:nowrap;font-variant-numeric:tabular-nums}.rowactions{white-space:nowrap}.rowactions button{border:0;background:none;color:var(--muted);padding:4px 6px;font-size:12px}.rowactions button:hover{color:var(--lime)}.state{padding:35px 20px;text-align:center;color:var(--muted)}.state strong{display:block;color:var(--text);font-size:16px;margin-bottom:6px}.state.error strong{color:var(--red)}.hidden{display:none!important}.loading{display:inline-block;width:17px;height:17px;border:2px solid #91a18f;border-top-color:var(--lime);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:7px}@keyframes spin{to{transform:rotate(360deg)}}
-.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);padding:12px 17px;border:1px solid var(--line);border-radius:12px;background:#25342a;color:var(--text);box-shadow:0 14px 40px #0006;opacity:0;pointer-events:none;transition:.2s;z-index:5;max-width:min(90vw,540px)}.toast.show{opacity:1;transform:translate(-50%,0)}footer{display:flex;justify-content:space-between;color:#809084;font-size:11px;margin-top:28px}
-@media(max-width:850px){.shell{padding:20px 16px 35px}.layout{grid-template-columns:1fr}.hero{align-items:start}.year{display:none}.history{padding:18px}.panel{padding:19px}}
-@media(max-width:560px){header{margin-bottom:30px}.status{display:none}.stats{gap:8px}.stat{padding:13px 12px}.stat strong{font-size:25px}.stat span{font-size:9px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.toolbar{flex-wrap:wrap}.toolbar input{flex-basis:100%}.toolbar select{max-width:none;flex:1}.hero h1{font-size:39px}}
+:root{color-scheme:dark;--bg:#0b1422;--sidebar:#0e1a2b;--panel:#132239;--panel2:#172943;--line:#263b57;--muted:#91a5bd;--text:#f2f6fc;--lime:#c8f169;--cyan:#69d7dc;--orange:#ffbd75;--red:#ff8585;--r:19px;--shadow:0 18px 50px #0003}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1d3553 0,transparent 37%),var(--bg);color:var(--text);font:14px/1.5 "DM Sans",system-ui,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}.app{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}.sidebar{background:linear-gradient(180deg,#101e31,#0c1727 72%);border-right:1px solid #233750;padding:27px 17px 20px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}.brand{display:flex;align-items:center;gap:12px;padding:0 10px 31px}.brandmark{width:42px;height:42px;border-radius:14px;background:var(--lime);color:#152239;display:grid;place-items:center;font-size:23px;font-weight:900;box-shadow:0 8px 24px #c8f16928}.brandname{font:800 16px Manrope,sans-serif;letter-spacing:-.04em}.brandname small{display:block;color:#89a1bc;font:700 9px "DM Sans";letter-spacing:.18em;margin-top:3px}.navlabel{color:#607994;font-size:9px;font-weight:800;letter-spacing:.2em;padding:0 13px 10px}.nav{display:grid;gap:6px}.nav button{display:flex;align-items:center;gap:13px;border:1px solid transparent;background:transparent;color:#9eb0c5;text-align:left;padding:12px 13px;border-radius:12px;font-weight:600;transition:.18s}.nav button:hover{background:#ffffff08;color:#fff}.nav button.active{background:#c8f16913;border-color:#c8f16938;color:var(--lime)}.navicon{width:19px;text-align:center;font-size:17px}.sidebottom{margin-top:auto}.sidecard{border:1px solid #2a405b;border-radius:15px;padding:14px;background:#ffffff06}.sidecard b{display:block;font-size:12px}.sidecard p{font-size:11px;color:var(--muted);margin:5px 0 0}.sidefoot{color:#647d98;font-size:10px;padding:17px 10px 0}.main{min-width:0;padding:27px clamp(18px,3vw,42px) 48px;max-width:1600px;width:100%;margin:0 auto}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px}.crumb{color:#7890ab;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.topright{display:flex;align-items:center;gap:14px}.connection{display:flex;align-items:center;gap:8px;color:#a8b8cb;font-size:11px;background:#ffffff08;border:1px solid #293d57;border-radius:999px;padding:8px 12px}.dot{width:7px;height:7px;border-radius:50%;background:#8797aa}.connection.ok .dot{background:var(--lime);box-shadow:0 0 10px #c8f1698c}.connection.bad .dot{background:var(--orange)}.profile{display:flex;align-items:center;gap:9px;color:#dfe8f3;font-size:12px;font-weight:700}.avatar{height:33px;width:33px;display:grid;place-items:center;background:linear-gradient(145deg,#315276,#1b314d);border:1px solid #46617f;border-radius:50%;font-weight:800;color:#e8f4ff}.view{display:none}.view.active{display:block}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:25px}.eyebrow{font-size:10px;color:var(--lime);letter-spacing:.19em;font-weight:800;text-transform:uppercase}.hero h1{font:800 clamp(30px,4vw,47px)/1.08 Manrope,sans-serif;letter-spacing:-.065em;margin:10px 0 9px}.hero h1 span{color:var(--lime)}.hero p{margin:0;color:var(--muted);max-width:570px;font-size:13px}.year-chip{border:1px solid #2b4562;background:linear-gradient(145deg,#1c3553,#12243b);border-radius:16px;padding:13px 17px;text-align:right;min-width:112px}.year-chip strong{display:block;font:800 29px Manrope;color:var(--lime);line-height:1}.year-chip span{display:block;color:#91a8c0;font-size:9px;letter-spacing:.15em;margin-top:7px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:0 0 21px}.stat{position:relative;overflow:hidden;padding:18px 19px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#172b45,#112239);min-width:0}.stat:after{content:"";position:absolute;width:82px;height:82px;border-radius:50%;right:-30px;top:-34px;background:#c8f1690d}.statlabel{color:#91a6be;font-size:9px;font-weight:800;letter-spacing:.14em}.statvalue{font:800 30px Manrope;letter-spacing:-.06em;margin:8px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.statfoot{font-size:10px;color:#7991ac}.staticon{position:absolute;right:17px;bottom:15px;font-size:20px;opacity:.65}.dashboard-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.95fr);gap:17px;align-items:start}.panel{background:linear-gradient(145deg,#152841,#112138);border:1px solid var(--line);border-radius:var(--r);padding:20px;min-width:0;box-shadow:var(--shadow)}.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.paneltitle{font:750 16px Manrope;letter-spacing:-.035em}.panelsub{font-size:11px;color:var(--muted);margin-top:3px}.linkbutton{border:0;background:none;color:var(--lime);font-size:11px;font-weight:800;padding:7px}.quickform{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}.field label,.field>span{font-size:10px;color:#b6c6d8;font-weight:700}.field input,.field select,.field textarea,.searchbox{width:100%;border:1px solid #2c4360;border-radius:10px;background:#0e1c2f;color:var(--text);padding:11px 12px;outline:none;min-width:0}.field input::placeholder,.field textarea::placeholder{color:#607994}.field input:focus,.field select:focus,.field textarea:focus,.searchbox:focus{border-color:var(--lime);box-shadow:0 0 0 3px #c8f16914}.field textarea{min-height:82px;resize:vertical}.field select{appearance:auto}.route-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 115px;gap:10px}.gtfsbar{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #426047;background:#c8f1690b;border-radius:13px;padding:12px 13px;margin-bottom:13px}.gtfsbar b{font-size:11px;color:#e2f5c2}.gtfsbar small{display:block;color:#9ab18c;font-size:10px;margin-top:2px}.gtfsbadge{font-size:9px;font-weight:800;letter-spacing:.11em;color:var(--lime);border:1px solid #66823e;border-radius:999px;padding:5px 8px;white-space:nowrap}.btn{border:1px solid #344d6a;border-radius:10px;background:#1a304b;color:#dce7f3;padding:10px 13px;font-size:11px;font-weight:800;transition:.18s}.btn:hover{border-color:#7390ac;transform:translateY(-1px)}.btn.primary{background:var(--lime);border-color:var(--lime);color:#17243a}.btn.primary:hover{background:#d7ff83}.btn.ghost{background:transparent}.btn.danger{color:var(--red);border-color:#75474f}.btn:disabled{opacity:.55;cursor:wait;transform:none}.formactions{display:flex;gap:9px;margin-top:14px}.formactions .primary{flex:1}.formhint{color:#7992ad;font-size:10px;margin:10px 0 0}.results{display:grid;gap:9px;margin-top:13px}.service{border:1px solid #34516a;background:#102239;border-radius:13px;padding:12px}.servicetop{display:flex;justify-content:space-between;align-items:center;gap:10px}.serviceline{font-size:12px;font-weight:800}.servicetime{font:800 17px Manrope;color:var(--lime);white-space:nowrap}.serviceinfo{color:#9cb0c4;font-size:10px;margin:5px 0 9px}.stops-preview{color:#b4c6d8;font-size:10px;line-height:1.55;margin-bottom:8px}.recentlist{display:grid;gap:9px}.recent{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #263c55}.recent:last-child{border-bottom:0}.dateblock{background:#0d1d30;border:1px solid #2b415a;border-radius:10px;text-align:center;padding:7px 4px}.dateblock b{display:block;font:800 17px Manrope;line-height:1.1}.dateblock small{font-size:9px;color:#8da5bd;text-transform:uppercase}.recentroute{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.recentmeta{color:#8fa4ba;font-size:10px;margin-top:3px}.recentprice{font:700 12px Manrope;color:#d9e7f2;white-space:nowrap}.empty{padding:27px 12px;text-align:center;color:#8da4bd;font-size:11px}.empty strong{display:block;color:#edf4fb;font:750 14px Manrope;margin-bottom:4px}.section-title{font:800 25px Manrope;letter-spacing:-.055em;margin:5px 0 5px}.section-lead{color:var(--muted);font-size:12px;margin:0 0 21px}.toolbar{display:flex;gap:9px;margin-bottom:14px;flex-wrap:wrap}.toolbar .searchbox{flex:1;min-width:180px}.toolbar select{max-width:220px;border:1px solid #2c4360;border-radius:10px;background:#0e1c2f;color:var(--text);padding:10px 11px}.tablewrap{overflow:auto;border:1px solid #2b405b;border-radius:13px}table{width:100%;border-collapse:collapse;min-width:760px}th{text-align:left;padding:12px 13px;background:#1b304a;color:#90a6be;font-size:9px;letter-spacing:.13em;text-transform:uppercase}td{padding:13px;border-top:1px solid #263c55;font-size:11px;color:#dce6f1}tbody tr:hover{background:#ffffff06}.routecell{font-weight:800}.routecell small{display:block;color:#8fa6bf;font-weight:500;font-size:9px;margin-top:3px}.operatorpill{display:inline-block;border:1px solid #3c5974;background:#1d3853;color:#cae0f4;padding:4px 7px;border-radius:99px;font-size:9px;font-weight:800}.money{white-space:nowrap;font-variant-numeric:tabular-nums}.rowactions{white-space:nowrap}.rowactions button{border:0;background:transparent;color:#8fa6bd;padding:5px;font-size:10px;font-weight:800}.rowactions button:hover{color:var(--lime)}.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.chart{display:flex;flex-direction:column;gap:12px}.barrow{display:grid;grid-template-columns:100px minmax(0,1fr) 35px;align-items:center;gap:9px;font-size:10px}.barlabel{color:#afc0d1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bartrack{height:8px;background:#0a192a;border-radius:99px;overflow:hidden}.barfill{height:100%;border-radius:99px;background:linear-gradient(90deg,#8ecb53,var(--lime))}.barvalue{text-align:right;color:#9db1c5;font-variant-numeric:tabular-nums}.settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:16px}.settingrow{padding:13px 0;border-bottom:1px solid #283f59}.settingrow:last-child{border-bottom:0}.settingrow b{font-size:12px}.settingrow p{font-size:10px;color:var(--muted);margin:4px 0 0}.configform{display:grid;gap:12px}.notice{border:1px solid #655838;background:#ffbd7510;color:#e6c997;border-radius:12px;padding:12px;font-size:10px;line-height:1.55}.notice strong{color:#ffdc9d}.gtfsnote{color:#a7c38c;font-size:10px;line-height:1.55}.hidden{display:none!important}.state{color:#91a6be;font-size:11px;padding:24px;text-align:center}.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,18px);opacity:0;pointer-events:none;z-index:20;background:#203550;border:1px solid #49627e;color:#eff6fc;border-radius:12px;padding:12px 17px;font-size:11px;box-shadow:0 12px 35px #0008;transition:.2s;max-width:90vw}.toast.show{opacity:1;transform:translate(-50%,0)}.spinner{display:inline-block;width:14px;height:14px;border:2px solid #7e94aa;border-top-color:var(--lime);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}@keyframes spin{to{transform:rotate(360deg)}}.foot{margin-top:28px;padding-top:16px;border-top:1px solid #223750;display:flex;justify-content:space-between;color:#617a96;font-size:9px;letter-spacing:.08em}.mobilebrand{display:none}
+@media(max-width:1100px){.app{grid-template-columns:210px minmax(0,1fr)}.dashboard-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.app{display:block;padding-bottom:70px}.sidebar{position:fixed;z-index:10;bottom:0;top:auto;height:64px;width:100%;padding:7px 10px;background:#0e1a2b;border-right:0;border-top:1px solid #2a405a}.brand,.navlabel,.sidebottom,.sidefoot{display:none}.nav{grid-template-columns:repeat(4,1fr);gap:5px}.nav button{justify-content:center;flex-direction:column;gap:2px;padding:5px 2px;font-size:9px}.navicon{font-size:16px;line-height:1.2}.main{padding:19px 14px 30px}.topbar{margin-bottom:24px}.profile span:last-child{display:none}.dashboard-grid{grid-template-columns:1fr}.settings-grid,.analytics-grid{grid-template-columns:1fr}.hero{align-items:flex-start}.year-chip{display:none}.route-tools{grid-template-columns:1fr 1fr}.route-tools .field:last-child{grid-column:1/-1}.stats{gap:9px}.stat{padding:14px}.statvalue{font-size:25px}.panel{padding:16px}.quickform{grid-template-columns:1fr}.field.full{grid-column:auto}.foot{gap:10px;flex-direction:column}.section-title{font-size:23px}}
+@media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.connection{font-size:0;padding:9px}.connection .dot{margin:0}.gtfsbar{align-items:flex-start}.gtfsbadge{font-size:8px}}
 </style>
 </head>
 <body>
-<div class="shell">
-<header>
-<a class="brand" href="./"><span class="mark">↗</span><span><b>mis viajes</b><small>REGISTRO PERSONAL</small></span></a>
-<div class="topright"><span id="status" class="status">Sin conectar</span><button id="connect" class="btn primary">Conectar Google</button><button id="disconnect" class="btn hidden">Desconectar</button></div>
-</header>
-<section class="hero"><div><div class="eyebrow">TU HISTORIAL DE TRANSPORTE</div><h1>Todos tus viajes,<br><em>en un mismo sitio.</em></h1><p>Guarda cada trayecto, consulta tu historial y lleva el control de tus viajes durante 2027.</p></div><div class="year"><strong>’27</strong>ON THE ROAD</div></section>
-<section class="stats">
-<div class="stat"><span>VIAJES REGISTRADOS</span><strong id="stat-trips">—</strong><small>trayectos en tu historial</small></div>
-<div class="stat"><span>GASTO TOTAL</span><strong id="stat-spend">—</strong><small>importe acumulado</small></div>
-<div class="stat"><span>OPERADORES</span><strong id="stat-operators">—</strong><small>empresas diferentes</small></div>
-</section>
-<div class="layout">
-<aside class="panel">
-<div class="panelhead"><div><div class="eyebrow">NUEVO REGISTRO</div><h2 id="form-title">Añadir un viaje</h2></div><span>✳</span></div>
-<p class="hint">Completa los datos del trayecto. Los cambios se guardan en tu hoja de Google.</p>
-<form id="trip-form">
-<input id="edit-row" type="hidden">
-<div class="grid">
-<label class="field full"><span>Fecha <b class="req">*</b></span><input id="date" type="date" required></label>
-<label class="field full"><span>Operador <b class="req">*</b></span><input id="operator" list="operators" placeholder="Ej. ALSA, FlixBus..." required maxlength="100"><datalist id="operators"></datalist></label>
-<label class="field"><span>Origen <b class="req">*</b></span><input id="origin" placeholder="Ciudad de salida" required maxlength="120"></label>
-<label class="field"><span>Destino <b class="req">*</b></span><input id="destination" placeholder="Ciudad de llegada" required maxlength="120"></label>
-<label class="field"><span>Vehículo</span><input id="vehicle" placeholder="Ej. Setra S 519 HD" maxlength="120"></label>
-<label class="field"><span>Calca / matrícula</span><input id="fleet" placeholder="Identificador" maxlength="60"></label>
-<label class="field full"><span>Precio (€)</span><input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
-<label class="field full"><span>Notas</span><textarea id="notes" rows="3" placeholder="Detalles del viaje, incidencias, observaciones..." maxlength="1500"></textarea></label>
-</div>
-<div class="actions"><button id="save" class="btn primary" type="submit">Guardar viaje</button><button id="cancel" class="btn hidden" type="button">Cancelar</button></div>
-<p class="footnote"><span class="req">*</span> Campos obligatorios.</p>
-</form>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark">↗</div><div class="brandname">viajes<span style="color:var(--lime)">.</span><small>REGISTRO PERSONAL</small></div></div>
+ <div class="navlabel">ESPACIO DE TRABAJO</div>
+ <nav class="nav" aria-label="Navegación principal">
+  <button class="active" data-view="dashboard"><span class="navicon">⌂</span>Inicio</button>
+  <button data-view="journeys"><span class="navicon">▤</span>Viajes</button>
+  <button data-view="analytics"><span class="navicon">▥</span>Estadísticas</button>
+  <button data-view="settings"><span class="navicon">⚙</span>Ajustes</button>
+ </nav>
+ <div class="sidebottom"><div class="sidecard"><b>Tu historial, siempre al día.</b><p>Los registros se sincronizan directamente con tu hoja privada de Google Sheets.</p></div><div class="sidefoot">VIAJES · 2027</div></div>
 </aside>
-<section class="panel history">
-<div class="historyhead"><div><div class="eyebrow">ARCHIVO PERSONAL</div><h2>Mis trayectos <span id="count" class="count">0</span></h2></div><button id="refresh" class="btn" title="Actualizar viajes">↻ Actualizar</button></div>
-<div class="toolbar"><input id="search" type="search" placeholder="Buscar operador, ciudad o vehículo..."><select id="operator-filter" aria-label="Filtrar por operador"><option value="">Todos los operadores</option></select></div>
-<div id="loading" class="state"><span class="loading"></span><strong>Conecta tu Google Sheets</strong>Inicia sesión con la cuenta que tiene acceso a tu hoja para cargar tus viajes.</div>
-<div id="empty" class="state hidden"><strong>Todavía no hay viajes</strong>Cuando guardes tu primer trayecto, aparecerá aquí.</div>
-<div id="error" class="state error hidden"><strong>No se ha podido cargar la hoja</strong><span id="error-text"></span><br><button id="retry" class="btn" style="margin-top:12px">Reintentar</button></div>
-<div id="table-wrap" class="tablewrap hidden"><table><thead><tr><th>Nº VIAJE</th><th>FECHA</th><th>OPERADOR</th><th>TRAYECTO</th><th>VEHÍCULO</th><th>CALCA / MATRÍCULA</th><th>PRECIO</th><th>NOTAS</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
-</section>
-</div>
-<footer><span>VIAJES · 2027</span><span>Tu historial, siempre contigo.</span></footer>
-</div>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script>
-(() => {
-"use strict";
-const SHEET_ID = "1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY";
-const CLIENT_ID = "973272735377-1clta3tm4ddn6t296cvcg6j2crtlf7ld.apps.googleusercontent.com";
-const SCOPE = "https://www.googleapis.com/auth/spreadsheets";
-const $ = id => document.getElementById(id);
-const TAB_NAME = "Línea Regular";
-const fields = ["date","operator","origin","destination","vehicle","fleet","price","notes"];
-const FIXED_COLUMNS = {date:1,operator:2,origin:3,destination:4,vehicle:5,fleet:6,price:7,notes:8};
+<main class="main">
+ <header class="topbar"><div class="crumb" id="crumb">PANEL PERSONAL / INICIO</div><div class="topright"><div class="connection bad" id="connection"><i class="dot"></i><span id="connection-text">Configuración pendiente</span></div><div class="profile"><div class="avatar">E</div><span>Eneko</span></div></div></header>
 
-let tokenClient=null, accessToken=null, sheetTitle=TAB_NAME, sheetNumericId=null, trips=[], lastLoaded=null;
-function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"")}
-function toast(message){$("toast").textContent=message;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3400)}
-function setConnected(on){$("status").textContent=on?"Conectado a Google Sheets":"Sin conectar";$("status").classList.toggle("on",on);$("connect").classList.toggle("hidden",on);$("disconnect").classList.toggle("hidden",!on)}
-function showState(state,message=""){["loading","empty","error","table-wrap"].forEach(id=>$(id).classList.toggle("hidden",id!==state));if(message)$("error-text").textContent=message}
-function money(n){return new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(Number(n)||0)}
-function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");const n=Number(s);return Number.isFinite(n)?n:""}
-function dateForInput(v){if(!v)return "";const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");const d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}
-function showDate(v){const d=dateForInput(v);if(!d)return v||"—";return new Date(d+"T12:00:00").toLocaleDateString("es-ES")}
-function quotedSheet(){return "'"+TAB_NAME.replace(/'/g,"''")+"'!"}
-async function api(path,options={}){if(!accessToken)throw Error("Conecta primero tu cuenta de Google.");const res=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+SHEET_ID+path,{...options,headers:{"Authorization":"Bearer "+accessToken,"Content-Type":"application/json",...(options.headers||{})}});const body=await res.json().catch(()=>({}));if(!res.ok)throw Error(body.error?.message||"Error de Google Sheets ("+res.status+").");return body}
-function startAuth(){if(!window.google?.accounts?.oauth2){toast("No se ha cargado el inicio de sesión de Google. Recarga la página.");return}if(CLIENT_ID.startsWith("PEGA_AQUI")){toast("Antes debes configurar tu Client ID de Google en index.html.");return}
- tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPE,callback:async response=>{if(response.error){toast("No se pudo iniciar sesión: "+response.error);return}accessToken=response.access_token;setConnected(true);await loadTrips()}});tokenClient.requestAccessToken({prompt:"consent"});
-}
-async function loadTrips(){showState("loading");try{
- const meta=await api("?fields=sheets.properties");const target=meta.sheets?.find(s=>s.properties?.title===TAB_NAME)?.properties;if(!target)throw Error('No encuentro la pestaña "'+TAB_NAME+'". Comprueba que el nombre sea exactamente igual.');sheetNumericId=target.sheetId;
- const result=await api("/values/"+encodeURIComponent(quotedSheet()+"A:I"));const rows=result.values||[];
- if(!rows.length)throw Error('La pestaña "'+TAB_NAME+'" está vacía. La aplicación no añadirá ni cambiará encabezados automáticamente.');
- trips=rows.slice(1).map((r,i)=>({row:i+2,values:r,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",fleet:r[6]||"",price:parsePrice(r[7]),notes:r[8]||""})).filter(t=>t.values.some(v=>String(v??"").trim()!==""));
- lastLoaded=new Date();render();setConnected(true);
- }catch(e){showState("error",e.message);toast(e.message)}}
-function render(){const q=$("search").value.trim().toLowerCase(),op=$("operator-filter").value;const operators=[...new Set(trips.map(t=>t.operator).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));const old=$("operator-filter").value;$("operator-filter").innerHTML='<option value="">Todos los operadores</option>'+operators.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");$("operator-filter").value=operators.includes(old)?old:"";
- const total=trips.reduce((s,t)=>s+(Number(t.price)||0),0);$("stat-trips").textContent=trips.length.toLocaleString("es-ES");$("stat-spend").textContent=money(total);$("stat-operators").textContent=operators.length.toLocaleString("es-ES");$("count").textContent=trips.length;
- $("operators").innerHTML=operators.map(o=>'<option value="'+esc(o)+'"></option>').join("");
- const visible=[...trips].filter(t=>(!op||t.operator===op)&&(!q||[t.tripNo,t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ").toLowerCase().includes(q))).sort((a,b)=>dateForInput(b.date).localeCompare(dateForInput(a.date)));
- if(!trips.length){showState("empty");return}if(!visible.length){showState("empty");$("empty").querySelector("strong").textContent="No hay resultados";$("empty").lastChild.textContent="Prueba con otra búsqueda o filtro.";return}
- showState("table-wrap");$("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(t.tripNo||"—")+'</td><td>'+esc(showDate(t.date))+'</td><td><b>'+esc(t.operator||"—")+'</b></td><td class="route">'+esc(t.origin||"—")+' → '+esc(t.destination||"—")+'</td><td>'+esc(t.vehicle||"—")+'</td><td>'+esc(t.fleet||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td title="'+esc(t.notes)+'">'+esc((t.notes||"").slice(0,55))+(t.notes&&t.notes.length>55?"…":"")+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" class="danger">Borrar</button></td></tr>').join("");
- $("last-updated")?.textContent;
-}
+ <section class="view active" id="view-dashboard">
+  <div class="hero"><div><div class="eyebrow">TU HISTORIAL DE TRANSPORTE</div><h1>Cada viaje cuenta.<br><span>Todos en un mismo lugar.</span></h1><p>Registra trayectos, completa recorridos de ALSA con datos oficiales y consulta cómo te mueves durante el año.</p></div><div class="year-chip"><strong>’27</strong><span>ON THE ROAD</span></div></div>
+  <div class="stats">
+   <article class="stat"><div class="statlabel">VIAJES REGISTRADOS</div><div class="statvalue" id="stat-trips">—</div><div class="statfoot">trayectos en tu historial</div><span class="staticon">↗</span></article>
+   <article class="stat"><div class="statlabel">GASTO ACUMULADO</div><div class="statvalue" id="stat-spend">—</div><div class="statfoot">importe total en euros</div><span class="staticon">€</span></article>
+   <article class="stat"><div class="statlabel">OPERADORES</div><div class="statvalue" id="stat-operators">—</div><div class="statfoot">empresas diferentes</div><span class="staticon">▣</span></article>
+   <article class="stat"><div class="statlabel">CIUDADES</div><div class="statvalue" id="stat-cities">—</div><div class="statfoot">orígenes y destinos únicos</div><span class="staticon">⌖</span></article>
+  </div>
+  <div class="dashboard-grid">
+   <section class="panel">
+    <div class="panelhead"><div><div class="eyebrow">NUEVO REGISTRO</div><div class="paneltitle">Añadir un viaje</div><div class="panelsub">Completa los datos del trayecto o localiza un servicio ALSA.</div></div><span class="gtfsbadge">GOOGLE SHEETS</span></div>
+    <div class="gtfsbar"><div><b>Completar trayecto con GTFS de ALSA</b><small>Elige origen, destino, fecha y hora aproximada.</small></div><span class="gtfsbadge">GTFS OFICIAL</span></div>
+    <form id="trip-form">
+     <input id="edit-row" type="hidden">
+     <div class="quickform">
+      <label class="field"><span>Fecha del viaje *</span><input id="date" type="date" required></label>
+      <label class="field"><span>Hora aproximada de salida</span><input id="departure" type="time" value="10:00"></label>
+      <label class="field"><span>Origen *</span><input id="origin" list="origin-list" placeholder="Parada o ciudad de salida" required maxlength="120"><datalist id="origin-list"></datalist></label>
+      <label class="field"><span>Destino *</span><input id="destination" list="destination-list" placeholder="Parada o ciudad de llegada" required maxlength="120"><datalist id="destination-list"></datalist></label>
+      <div class="field full"><button type="button" class="btn" id="find-service">⌕ Buscar servicio y paradas ALSA</button><div class="formhint" id="gtfs-status">El horario se consulta en el GTFS publicado para ALSA. No es información GPS en tiempo real.</div></div>
+      <div class="field full hidden" id="gtfs-results-wrap"><span>Servicios encontrados · selecciona el que realizaste</span><div class="results" id="gtfs-results"></div></div>
+      <label class="field"><span>Operador *</span><input id="operator" list="operator-list" placeholder="ALSA, FlixBus..." required maxlength="100"><datalist id="operator-list"></datalist></label>
+      <label class="field"><span>Vehículo</span><input id="vehicle" placeholder="Ej. Setra S 519 HD" maxlength="120"></label>
+      <label class="field"><span>Calca / matrícula</span><input id="fleet" placeholder="Identificador" maxlength="60"></label>
+      <label class="field"><span>Precio (€)</span><input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
+      <label class="field full"><span>Notas y paradas del recorrido</span><textarea id="notes" rows="3" placeholder="Las paradas seleccionadas desde el GTFS aparecerán aquí. Puedes añadir observaciones." maxlength="3000"></textarea></label>
+     </div>
+     <div class="formactions"><button id="save" class="btn primary" type="submit">Guardar viaje</button><button id="cancel" class="btn hidden" type="button">Cancelar</button></div>
+     <p class="formhint">* Fecha, operador, origen y destino son obligatorios. Los cambios se guardan en la pestaña «Línea Regular» de tu hoja.</p>
+    </form>
+   </section>
+   <section class="panel">
+    <div class="panelhead"><div><div class="eyebrow">ÚLTIMOS REGISTROS</div><div class="paneltitle">Tus viajes recientes</div><div class="panelsub">Actividad más reciente de tu hoja.</div></div><button class="linkbutton" data-goto="journeys">Ver todos →</button></div>
+    <div class="recentlist" id="recent-list"><div class="empty"><strong>Conecta tu hoja</strong>Configura el servidor en Ajustes para cargar tus registros.</div></div>
+   </section>
+  </div>
+ </section>
+
+ <section class="view" id="view-journeys">
+  <div class="eyebrow">ARCHIVO PERSONAL</div><h1 class="section-title">Todos tus viajes</h1><p class="section-lead">Busca, filtra, edita y elimina registros sincronizados con Google Sheets.</p>
+  <section class="panel"><div class="toolbar"><input id="search" class="searchbox" type="search" placeholder="Buscar operador, ciudad, vehículo o notas..."><select id="operator-filter" aria-label="Filtrar por operador"><option value="">Todos los operadores</option></select><button class="btn" id="refresh">↻ Actualizar</button></div>
+   <div id="journeys-state" class="state">Configura la conexión con Google Sheets en Ajustes.</div>
+   <div class="tablewrap hidden" id="table-wrap"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Operador</th><th>Trayecto</th><th>Vehículo</th><th>Precio</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+ </section>
+
+ <section class="view" id="view-analytics">
+  <div class="eyebrow">DATOS DE MOVILIDAD</div><h1 class="section-title">Tus estadísticas</h1><p class="section-lead">Una visión general de tus viajes, operadores y actividad mensual.</p>
+  <div class="stats">
+   <article class="stat"><div class="statlabel">VIAJES</div><div class="statvalue" id="a-trips">—</div><div class="statfoot">trayectos registrados</div></article>
+   <article class="stat"><div class="statlabel">GASTO TOTAL</div><div class="statvalue" id="a-spend">—</div><div class="statfoot">euros acumulados</div></article>
+   <article class="stat"><div class="statlabel">MEDIA POR VIAJE</div><div class="statvalue" id="a-average">—</div><div class="statfoot">gasto medio</div></article>
+   <article class="stat"><div class="statlabel">OPERADOR PRINCIPAL</div><div class="statvalue" id="a-top" style="font-size:21px">—</div><div class="statfoot">más viajes registrados</div></article>
+  </div>
+  <div class="analytics-grid">
+   <section class="panel"><div class="panelhead"><div><div class="eyebrow">EVOLUCIÓN</div><div class="paneltitle">Viajes por mes</div></div></div><div class="chart" id="month-chart"><div class="empty">No hay datos suficientes todavía.</div></div></section>
+   <section class="panel"><div class="panelhead"><div><div class="eyebrow">RANKING</div><div class="paneltitle">Top operadores</div><div class="panelsub">Todas las empresas de ALSA se agrupan como ALSA.</div></div></div><div class="chart" id="operator-chart"><div class="empty">No hay datos suficientes todavía.</div></div></section>
+  </div>
+ </section>
+
+ <section class="view" id="view-settings">
+  <div class="eyebrow">PREFERENCIAS Y CONEXIONES</div><h1 class="section-title">Ajustes</h1><p class="section-lead">Configura la conexión persistente con Google y la consulta del GTFS de ALSA.</p>
+  <div class="settings-grid">
+   <section class="panel">
+    <div class="panelhead"><div><div class="eyebrow">SINCRONIZACIÓN</div><div class="paneltitle">Google Sheets automático</div><div class="panelsub">Sin ventanas OAuth ni botón «Conectar Google» en cada visita.</div></div></div>
+    <form class="configform" id="config-form">
+     <label class="field"><span>URL del servidor Cloudflare Worker</span><input id="worker-url" type="url" placeholder="https://viajes-2027-api.tucuenta.workers.dev/api" required></label>
+     <label class="field"><span>Clave privada de acceso a la aplicación</span><input id="app-key" type="password" placeholder="La clave configurada como APP_ACCESS_KEY" required autocomplete="new-password"></label>
+     <div class="formactions"><button type="submit" class="btn primary">Guardar conexión</button><button type="button" class="btn ghost" id="forget-key">Cerrar sesión</button></div>
+    </form>
+    <div class="settingrow"><b id="settings-status">Conexión no configurada</b><p id="settings-detail">Cuando el servidor esté desplegado, la web consultará Google automáticamente al abrirse.</p></div>
+    <div class="notice"><strong>Importante:</strong> las credenciales de Google se guardan exclusivamente como secretos en Cloudflare, nunca en GitHub ni en el navegador. La hoja sigue siendo privada y no necesita compartirse públicamente.</div>
+   </section>
+   <section class="panel">
+    <div class="panelhead"><div><div class="eyebrow">DATOS DE TRANSPORTE</div><div class="paneltitle">GTFS oficial de ALSA</div></div><span class="gtfsbadge">AUTOMÁTICO</span></div>
+    <div class="settingrow"><b>Origen del feed</b><p>Mobility Database, que recoge el conjunto de datos oficial publicado desde el Punto de Acceso Nacional español.</p></div>
+    <div class="settingrow"><b>Consulta de servicios</b><p>La web compara origen, destino, fecha y hora aproximada, y recupera las paradas intermedias del mismo viaje programado.</p></div>
+    <div class="settingrow"><b>Actualización</b><p>El servidor obtiene la versión más reciente disponible del feed y la mantiene en caché durante unas horas.</p></div>
+    <p class="gtfsnote">El GTFS contiene horarios programados: no confirma que el autobús haya realizado realmente todas las paradas ni aporta su posición en tiempo real. Comprueba el servicio elegido antes de guardar.</p>
+    <div style="margin-top:15px"><a href="https://nap.transportes.gob.es/ConjuntoDato/Detail/932" target="_blank" rel="noopener" style="color:var(--lime);font-size:11px;font-weight:800">Ficha oficial del conjunto de datos ↗</a></div>
+   </section>
+  </div>
+  <section class="panel" style="margin-top:16px">
+   <div class="panelhead"><div><div class="eyebrow">ESTRUCTURA DE DATOS</div><div class="paneltitle">Hoja «Línea Regular»</div><div class="panelsub">Se conservan las nueve columnas que ya utiliza el proyecto.</div></div></div>
+   <div class="settingrow"><b>A–I · Esquema original</b><p>Número, fecha, operador, origen, destino, vehículo, calca/matrícula, precio y notas. La relación completa de paradas recuperada del GTFS se guarda en Notas, sin alterar tu estructura.</p></div>
+  </section>
+ </section>
+ <footer class="foot"><span>VIAJES · 2027 · REGISTRO PERSONAL</span><span>DATOS SINCRONIZADOS CON GOOGLE SHEETS</span></footer>
+</main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const STORE_URL="viajes_worker_url";
+const STORE_KEY="viajes_app_key";
+const DEFAULT_DATE=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Madrid"});
+let trips=[],gtfs=null,gtfsPromise=null,selectedServices=[];
+function getApiBase(){return (localStorage.getItem(STORE_URL)||"").trim().replace(/\/+$/,"")}
+function getApiKey(){return localStorage.getItem(STORE_KEY)||""}
+function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3600)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function formData(){const d={};fields.forEach(k=>d[k]=$(k).value.trim());d.price=parsePrice(d.price);if(d.price!==""&&d.price<0)throw Error("El precio no puede ser negativo.");return d}
-function rowFromForm(d,tripNo){return [tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.fleet,d.price,d.notes]}
-async function save(e){e.preventDefault();if(!accessToken){toast("Conecta Google antes de guardar.");return}if(!$("trip-form").reportValidity())return;const btn=$("save");btn.disabled=true;btn.textContent="Guardando…";try{
- const d=formData(),edit=Number($("edit-row").value);if(edit){const t=trips.find(x=>x.row===edit);if(!t)throw Error("No encuentro ese registro; actualiza la lista.");const row=rowFromForm(d,t.tripNo);await api("/values:batchUpdate",{method:"POST",body:JSON.stringify({valueInputOption:"USER_ENTERED",data:[{range:quotedSheet()+"A"+edit+":I"+edit,values:[row]}]})});toast("Viaje actualizado en Google Sheets.");}
- else{const nextNo=Math.max(0,...trips.map(t=>Number.parseInt(String(t.tripNo).replace(/[^0-9]/g,""),10)||0))+1;const row=rowFromForm(d,nextNo);await api("/values/"+encodeURIComponent(quotedSheet()+"A:I")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[row]})});toast("Viaje guardado en Google Sheets.");}
- resetForm();await loadTrips();
- }catch(err){toast(err.message)}finally{btn.disabled=false;btn.textContent=$("edit-row").value?"Guardar cambios":"Guardar viaje"}}
-function resetForm(){$("trip-form").reset();$("edit-row").value="";$("form-title").textContent="Añadir un viaje";$("save").textContent="Guardar viaje";$("cancel").classList.add("hidden")}
-function editTrip(row){const t=trips.find(x=>x.row===row);if(!t)return;fields.forEach(k=>$(k).value=k==="price"?(t[k]??""):k==="date"?dateForInput(t[k]):t[k]||"");$("edit-row").value=row;$("form-title").textContent="Editar viaje";$("save").textContent="Guardar cambios";$("cancel").classList.remove("hidden");$("date").focus();window.scrollTo({top:0,behavior:"smooth"})}
-async function deleteTrip(row){const t=trips.find(x=>x.row===row);if(!t)return;if(!confirm("¿Seguro que quieres eliminar el viaje "+t.origin+" → "+t.destination+"? Esta acción también lo borrará de Google Sheets."))return;try{await api(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:sheetNumericId,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});if(Number($("edit-row").value)===row)resetForm();toast("Viaje eliminado.");await loadTrips()}catch(e){toast(e.message)}}
-$("connect").addEventListener("click",startAuth);$("disconnect").addEventListener("click",()=>{if(accessToken&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(accessToken,()=>{});accessToken=null;trips=[];setConnected(false);showState("loading");$("stat-trips").textContent="—";$("stat-spend").textContent="—";$("stat-operators").textContent="—";toast("Sesión desconectada.")});
-$("trip-form").addEventListener("submit",save);$("cancel").addEventListener("click",resetForm);$("refresh").addEventListener("click",()=>accessToken?loadTrips():toast("Conecta primero tu cuenta de Google."));$("retry").addEventListener("click",loadTrips);$("search").addEventListener("input",render);$("operator-filter").addEventListener("change",render);
-$("tbody").addEventListener("click",e=>{const edit=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(edit)editTrip(Number(edit.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
-$("date").value=new Date().toISOString().slice(0,10);
+function money(n){return new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"}).format(Number(n)||0)}
+function dateInput(v){if(!v)return "";let s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");let d=new Date(s);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10)}
+function showDate(v){let d=dateInput(v);return d?new Date(d+"T12:00:00").toLocaleDateString("es-ES",{day:"2-digit",month:"short",year:"numeric"}):"—"}
+function norm(s){return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
+function setConnection(kind,label){$("connection").className="connection "+kind;$("connection-text").textContent=label;$("settings-status").textContent=kind==="ok"?"Google Sheets conectado automáticamente":kind==="bad"?"Conexión pendiente":"Servidor configurado";$("settings-detail").textContent=kind==="ok"?"El servidor ha validado el acceso a tu hoja privada. No necesitas iniciar sesión con Google en cada visita.":label}
+async function api(path,options){
+ const base=getApiBase();if(!base)throw new Error("Configura primero la URL del servidor en Ajustes.");
+ const headers={"Content-Type":"application/json","X-App-Key":getApiKey(),...(options&&options.headers||{})};
+ const res=await fetch(base+path,{...(options||{}),headers});
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error(data.error||("Error del servidor ("+res.status+")."));
+ return data;
+}
+function canonicalOperator(v){const s=String(v||"").trim();return /^alsa(?:\b|[ -])/i.test(s)?"ALSA":s}
+function mapRows(rows){
+ return (rows||[]).slice(1).map((r,i)=>({row:i+2,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",fleet:r[6]||"",price:parsePrice(r[7]),notes:r[8]||""})).filter(t=>rHasData(t));
+}
+function rHasData(t){return [t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.price,t.notes].some(v=>String(v??"").trim()!=="")}
+function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");let n=Number(s);return Number.isFinite(n)?n:""}
+async function loadTrips(){
+ if(!getApiBase()){setConnection("bad","Configura Cloudflare en Ajustes");renderAll();return}
+ setConnection("","Conectando…");
+ try{const h=await api("/health");const data=await api("/trips");trips=mapRows(data.rows||[]);setConnection("ok",h.sheetTitle||"Google Sheets conectado");renderAll()}
+ catch(e){setConnection("bad",e.message);$("journeys-state").textContent=e.message;renderAll()}
+}
+function stats(){
+ const spend=trips.reduce((s,t)=>s+(Number(t.price)||0),0),ops=[...new Set(trips.map(t=>canonicalOperator(t.operator)).filter(Boolean))],cities=[...new Set(trips.flatMap(t=>[t.origin,t.destination]).filter(Boolean).map(norm))];
+ $("stat-trips").textContent=trips.length.toLocaleString("es-ES");$("stat-spend").textContent=money(spend);$("stat-operators").textContent=ops.length;$("stat-cities").textContent=cities.length;
+ $("a-trips").textContent=trips.length.toLocaleString("es-ES");$("a-spend").textContent=money(spend);$("a-average").textContent=trips.length?money(spend/trips.length):money(0);
+ const count={};trips.forEach(t=>{const o=canonicalOperator(t.operator);if(o)count[o]=(count[o]||0)+1});const top=Object.entries(count).sort((a,b)=>b[1]-a[1])[0];$("a-top").textContent=top?top[0]:"—";
+ $("operator-list").innerHTML=ops.sort((a,b)=>a.localeCompare(b,"es")).map(o=>'<option value="'+esc(o)+'"></option>').join("");
+ const filter=$("operator-filter"),old=filter.value;filter.innerHTML='<option value="">Todos los operadores</option>'+ops.sort((a,b)=>a.localeCompare(b,"es")).map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join("");filter.value=ops.includes(old)?old:"";
+}
+function renderRecent(){
+ const target=$("recent-list");const list=[...trips].sort((a,b)=>dateInput(b.date).localeCompare(dateInput(a.date))).slice(0,6);
+ if(!list.length){target.innerHTML='<div class="empty"><strong>Aún no hay viajes</strong>Registra tu primer trayecto para verlo aquí.</div>';return}
+ target.innerHTML=list.map(t=>{let d=dateInput(t.date),date=d?new Date(d+"T12:00:00"):null;return '<div class="recent"><div class="dateblock"><b>'+(date?date.getDate():"—")+'</b><small>'+(date?date.toLocaleDateString("es-ES",{month:"short"}):"—")+'</small></div><div style="min-width:0"><div class="recentroute">'+esc(t.origin)+' → '+esc(t.destination)+'</div><div class="recentmeta">'+esc(canonicalOperator(t.operator))+' · '+esc(t.tripNo||"")+'</div></div><div class="recentprice">'+(t.price===""?"—":money(t.price))+'</div></div>'}).join("");
+}
+function renderTable(){
+ const state=$("journeys-state"),wrap=$("table-wrap");if(!trips.length){state.textContent="Todavía no hay viajes guardados en la hoja.";state.classList.remove("hidden");wrap.classList.add("hidden");return}
+ const q=norm($("search").value),op=$("operator-filter").value;
+ const visible=[...trips].filter(t=>(!op||canonicalOperator(t.operator)===op)&&(!q||norm([t.tripNo,t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ")).includes(q))).sort((a,b)=>dateInput(b.date).localeCompare(dateInput(a.date)));
+ if(!visible.length){state.textContent="No hay resultados con esos filtros.";state.classList.remove("hidden");wrap.classList.add("hidden");return}
+ state.classList.add("hidden");wrap.classList.remove("hidden");
+ $("tbody").innerHTML=visible.map(t=>'<tr><td>'+esc(t.tripNo||"—")+'</td><td>'+esc(showDate(t.date))+'</td><td><span class="operatorpill">'+esc(canonicalOperator(t.operator))+'</span></td><td class="routecell">'+esc(t.origin)+' → '+esc(t.destination)+'<small>'+esc(t.notes.slice(0,85))+(t.notes.length>85?"…":"")+'</small></td><td>'+esc(t.vehicle||"—")+'</td><td class="money">'+(t.price===""?"—":money(t.price))+'</td><td class="rowactions"><button data-edit="'+t.row+'">Editar</button><button data-delete="'+t.row+'" style="color:var(--red)">Borrar</button></td></tr>').join("");
+}
+function renderCharts(){
+ const monthNames=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"],byMonth=Array(12).fill(0);
+ trips.forEach(t=>{const d=dateInput(t.date);if(d)byMonth[Number(d.slice(5,7))-1]++});
+ const maxM=Math.max(1,...byMonth);$("month-chart").innerHTML=monthNames.map((m,i)=>'<div class="barrow"><span class="barlabel">'+m+'</span><div class="bartrack"><div class="barfill" style="width:'+(byMonth[i]/maxM*100)+'%"></div></div><span class="barvalue">'+byMonth[i]+'</span></div>').join("");
+ const byOp={};trips.forEach(t=>{let k=canonicalOperator(t.operator);if(k)byOp[k]=(byOp[k]||0)+1});
+ const top=Object.entries(byOp).sort((a,b)=>b[1]-a[1]).slice(0,7),maxO=Math.max(1,...top.map(x=>x[1]));
+ $("operator-chart").innerHTML=top.length?top.map(([name,n])=>'<div class="barrow"><span class="barlabel" title="'+esc(name)+'">'+esc(name)+'</span><div class="bartrack"><div class="barfill" style="width:'+(n/maxO*100)+'%"></div></div><span class="barvalue">'+n+'</span></div>').join(""):'<div class="empty">No hay datos suficientes todavía.</div>';
+}
+function renderAll(){stats();renderRecent();renderTable();renderCharts()}
+function showView(name){
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ const labels={dashboard:"INICIO",journeys:"TODOS TUS VIAJES",analytics:"ESTADÍSTICAS",settings:"AJUSTES"};$("crumb").textContent="PANEL PERSONAL / "+labels[name];
+}
+function resetForm(){$("trip-form").reset();$("date").value=DEFAULT_DATE;$("departure").value="10:00";$("edit-row").value="";$("save").textContent="Guardar viaje";$("cancel").classList.add("hidden");$("gtfs-results-wrap").classList.add("hidden");$("gtfs-status").textContent="El horario se consulta en el GTFS publicado para ALSA. No es información GPS en tiempo real."}
+function formValues(){const fields=["date","operator","origin","destination","vehicle","fleet","price","notes"],d={};fields.forEach(k=>d[k]=$(k).value.trim());d.operator=canonicalOperator(d.operator);d.price=parsePrice(d.price);if(d.price!==""&&d.price<0)throw new Error("El precio no puede ser negativo.");return d}
+async function saveTrip(e){
+ e.preventDefault();if(!$("trip-form").reportValidity())return;
+ const btn=$("save");btn.disabled=true;btn.textContent="Guardando…";
+ try{const d=formValues(),row=Number($("edit-row").value);
+  if(row){const t=trips.find(x=>x.row===row);if(!t)throw new Error("No encuentro ese registro. Actualiza la lista.");const values=[t.tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.fleet,d.price,d.notes];await api("/trips/"+row,{method:"PUT",body:JSON.stringify({values})});toast("Viaje actualizado en Google Sheets.")}
+  else{const values=[d.date,d.operator,d.origin,d.destination,d.vehicle,d.fleet,d.price,d.notes];await api("/trips",{method:"POST",body:JSON.stringify({values})});toast("Viaje guardado en Google Sheets.")}
+  resetForm();await loadTrips();
+ }catch(err){toast(err.message)}finally{btn.disabled=false;btn.textContent=$("edit-row").value?"Guardar cambios":"Guardar viaje"}
+}
+function editTrip(row){const t=trips.find(x=>x.row===row);if(!t)return;["date","operator","origin","destination","vehicle","fleet","price","notes"].forEach(k=>$(k).value=k==="date"?dateInput(t[k]):(t[k]??""));$("edit-row").value=row;$("save").textContent="Guardar cambios";$("cancel").classList.remove("hidden");showView("dashboard");window.scrollTo({top:0,behavior:"smooth"})}
+async function deleteTrip(row){const t=trips.find(x=>x.row===row);if(!t||!confirm("¿Eliminar "+t.origin+" → "+t.destination+" de Google Sheets?"))return;try{await api("/trips/"+row,{method:"DELETE"});toast("Viaje eliminado.");await loadTrips()}catch(e){toast(e.message)}}
+function* csvRows(text){
+ let row=[],field="",quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}
+ else if(c==='"')quoted=true;else if(c===","){row.push(field);field=""}else if(c==="\n"){row.push(field.replace(/\r$/,""));yield row;row=[];field=""}else field+=c}
+ if(field.length||row.length){row.push(field.replace(/\r$/,""));yield row}
+}
+function rowsWithHeader(text){const it=csvRows(text),h=(it.next().value||[]).map(x=>x.replace(/^\uFEFF/,""));return {headers:h,rows:it}}
+function value(r,h,k){const i=h.indexOf(k);return i<0?"":(r[i]??"")}
+function timeMinutes(t){if(!t)return NaN;const p=String(t).split(":").map(Number);return p.length<2?NaN:p[0]*60+p[1]}
+function fmtTime(t){if(!t)return "—";const p=String(t).split(":");return p.length>=2?p[0].padStart(2,"0")+":"+p[1].padStart(2,"0"):t}
+function serviceIsActive(serviceId,date,calendar,exceptions){
+ const ymd=date.replace(/-/g,""),ex=exceptions.get(serviceId+"|"+ymd);if(ex===1)return true;if(ex===2)return false;
+ const c=calendar.get(serviceId);if(!c||ymd<c.start||ymd>c.end)return false;
+ const day=new Date(date+"T12:00:00").getDay(),col=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][day];return c[col]==="1";
+}
+async function loadGtfs(){
+ if(gtfs)return gtfs;if(gtfsPromise)return gtfsPromise;
+ gtfsPromise=(async()=>{
+  if(!window.JSZip)throw new Error("No se ha podido cargar el lector ZIP. Comprueba tu conexión a Internet.");
+  $("gtfs-status").innerHTML='<span class="spinner"></span>Descargando y preparando los horarios de ALSA…';
+  const base=getApiBase();if(!base)throw new Error("Configura primero el servidor en Ajustes.");
+  const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");
+  const zip=await JSZip.loadAsync(await res.arrayBuffer());
+  async function file(name){const key=Object.keys(zip.files).find(k=>k===name||k.endsWith("/"+name));if(!key)throw new Error("El GTFS no contiene "+name+".");return zip.file(key).async("string")}
+  const [stopsText,routesText,tripsText,calendarText,exceptionsText,stopTimesText]=await Promise.all(["stops.txt","routes.txt","trips.txt","calendar.txt","calendar_dates.txt","stop_times.txt"].map(file));
+  const stopRows=rowsWithHeader(stopsText),stopMap=new Map(),stopList=[];
+  for(const r of stopRows.rows){const s={id:value(r,stopRows.headers,"stop_id"),name:value(r,stopRows.headers,"stop_name"),desc:value(r,stopRows.headers,"stop_desc"),lat:value(r,stopRows.headers,"stop_lat"),lon:value(r,stopRows.headers,"stop_lon")};if(s.id&&s.name){stopMap.set(s.id,s);stopList.push(s)}}
+  const routeRows=rowsWithHeader(routesText),routeMap=new Map();for(const r of routeRows.rows){const id=value(r,routeRows.headers,"route_id");if(id)routeMap.set(id,{short:value(r,routeRows.headers,"route_short_name"),long:value(r,routeRows.headers,"route_long_name"),color:value(r,routeRows.headers,"route_color")})}
+  const tripRows=rowsWithHeader(tripsText),tripMap=new Map();for(const r of tripRows.rows){const id=value(r,tripRows.headers,"trip_id");if(id)tripMap.set(id,{service:value(r,tripRows.headers,"service_id"),route:value(r,tripRows.headers,"route_id"),headsign:value(r,tripRows.headers,"trip_headsign")})}
+  const calRows=rowsWithHeader(calendarText),calendar=new Map();for(const r of calRows.rows){const id=value(r,calRows.headers,"service_id");if(id)calendar.set(id,{monday:value(r,calRows.headers,"monday"),tuesday:value(r,calRows.headers,"tuesday"),wednesday:value(r,calRows.headers,"wednesday"),thursday:value(r,calRows.headers,"thursday"),friday:value(r,calRows.headers,"friday"),saturday:value(r,calRows.headers,"saturday"),sunday:value(r,calRows.headers,"sunday"),start:value(r,calRows.headers,"start_date"),end:value(r,calRows.headers,"end_date")})}
+  const exRows=rowsWithHeader(exceptionsText),exceptions=new Map();for(const r of exRows.rows){const id=value(r,exRows.headers,"service_id"),date=value(r,exRows.headers,"date"),type=Number(value(r,exRows.headers,"exception_type"));if(id&&date)exceptions.set(id+"|"+date,type)}
+  stopList.sort((a,b)=>a.name.localeCompare(b.name,"es"));
+  const opts=stopList.map(s=>'<option value="'+esc(s.name+' ['+s.id+']')+'"></option>').join("");$("origin-list").innerHTML=opts;$("destination-list").innerHTML=opts;
+  gtfs={stopMap,stopList,routeMap,tripMap,calendar,exceptions,stopTimesText};
+  $("gtfs-status").textContent="GTFS preparado: "+stopList.length.toLocaleString("es-ES")+" paradas disponibles.";
+  return gtfs;
+ })().catch(e=>{gtfsPromise=null;throw e});
+ return gtfsPromise;
+}
+function findStop(input,data){
+ const raw=$(input).value.trim(),match=raw.match(/\[([^\]]+)\]$/);
+ if(match&&data.stopMap.has(match[1]))return data.stopMap.get(match[1]);
+ const exact=data.stopList.filter(s=>norm(s.name)===norm(raw));
+ if(exact.length===1)return exact[0];
+ if(exact.length>1)throw new Error("Hay varias paradas con ese nombre. Elige una de las sugerencias con su identificador.");
+ const partial=data.stopList.filter(s=>norm(s.name).includes(norm(raw)));
+ if(partial.length===1)return partial[0];
+ throw new Error("Selecciona una parada de las sugerencias del GTFS para "+(input==="origin"?"el origen":"el destino")+".");
+}
+async function findAlsaServices(){
+ const btn=$("find-service");btn.disabled=true;btn.textContent="Buscando…";$("gtfs-results-wrap").classList.add("hidden");selectedServices=[];
+ try{
+  const data=await loadGtfs(),origin=findStop("origin",data),destination=findStop("destination",data),date=$("date").value,time=$("departure").value||"10:00";
+  if(!date)throw new Error("Indica la fecha del viaje.");
+  if(origin.id===destination.id)throw new Error("El origen y el destino no pueden ser la misma parada.");
+  $("gtfs-status").innerHTML='<span class="spinner"></span>Buscando servicios y paradas intermedias…';
+  const ot=new Map(),dt=new Map(),stopRows=rowsWithHeader(data.stopTimesText),h=stopRows.headers;
+  for(const r of stopRows.rows){
+   const sid=value(r,h,"stop_id"),tid=value(r,h,"trip_id"),seq=Number(value(r,h,"stop_sequence"));
+   if(sid===origin.id){if(!ot.has(tid))ot.set(tid,[]);ot.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}
+   if(sid===destination.id){if(!dt.has(tid))dt.set(tid,[]);dt.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}
+  }
+  const requested=timeMinutes(time),candidates=[];
+  for(const [tid,origins] of ot){
+   const trip=data.tripMap.get(tid),destinations=dt.get(tid);if(!trip||!destinations||!serviceIsActive(trip.service,date,data.calendar,data.exceptions))continue;
+   for(const o of origins)for(const d of destinations){if(d.seq<=o.seq)continue;const dep=o.departure||o.arrival,arr=d.arrival||d.departure,mins=timeMinutes(dep),delta=Math.abs(mins-requested);if(Number.isFinite(delta)&&delta<=180)candidates.push({id:tid,trip,originSeq:o.seq,destSeq:d.seq,departure:dep,arrival:arr,delta})}
+  }
+  if(!candidates.length)throw new Error("No encuentro un servicio entre esas paradas en un margen de ±3 horas. Prueba otra hora, otra parada o comprueba la fecha.");
+  candidates.sort((a,b)=>a.delta-b.delta);const chosen=candidates.slice(0,6),ids=new Set(chosen.map(c=>c.id)),calls=new Map([...ids].map(id=>[id,[]]));
+  const second=rowsWithHeader(data.stopTimesText);
+  for(const r of second.rows){const tid=value(r,second.headers,"trip_id");if(!calls.has(tid))continue;const seq=Number(value(r,second.headers,"stop_sequence"));if(seq<0)continue;calls.get(tid).push({seq,stopId:value(r,second.headers,"stop_id"),arrival:value(r,second.headers,"arrival_time"),departure:value(r,second.headers,"departure_time")})}
+  selectedServices=chosen.map(c=>{
+   const route=data.routeMap.get(c.trip.route)||{},all=(calls.get(c.id)||[]).filter(s=>s.seq>=c.originSeq&&s.seq<=c.destSeq).sort((a,b)=>a.seq-b.seq);
+   const stops=all.map(s=>({name:data.stopMap.get(s.stopId)?.name||s.stopId,arrival:s.arrival,departure:s.departure}));
+   const line=[route.short,route.long].filter(Boolean).join(" · ")||c.trip.route;
+   return {...c,line,headsign:c.trip.headsign,stops};
+  });
+  renderServiceResults();
+  $("gtfs-status").textContent=selectedServices.length+" servicio(s) encontrados. Elige el que corresponde a tu viaje.";
+ }catch(e){$("gtfs-status").textContent=e.message;toast(e.message)}
+ finally{btn.disabled=false;btn.textContent="⌕ Buscar servicio y paradas ALSA"}
+}
+function renderServiceResults(){
+ const wrap=$("gtfs-results-wrap"),target=$("gtfs-results");wrap.classList.remove("hidden");
+ target.innerHTML=selectedServices.map((s,i)=>'<article class="service"><div class="servicetop"><div><div class="serviceline">'+esc(s.line)+'</div><div class="serviceinfo">'+esc(s.headsign||"Servicio ALSA")+" · "+s.stops.length+" paradas · salida más próxima "+Math.round(s.delta)+" min respecto a la hora indicada"+'</div></div><div class="servicetime">'+esc(fmtTime(s.departure))+' → '+esc(fmtTime(s.arrival))+'</div></div><div class="stops-preview">'+s.stops.slice(0,5).map(x=>esc(x.name)).join(" → ")+(s.stops.length>5?" → … → "+esc(s.stops[s.stops.length-1].name):"")+'</div><button class="btn primary" type="button" data-choose-service="'+i+'">Usar este recorrido</button></article>').join("");
+}
+function chooseService(i){
+ const s=selectedServices[i];if(!s)return;
+ $("operator").value="ALSA";$("origin").value=s.stops[0]?.name+" ["+findStopId(s.stops[0]?.name)+"]";$("destination").value=s.stops[s.stops.length-1]?.name+" ["+findStopId(s.stops[s.stops.length-1]?.name)+"]";
+ $("departure").value=fmtTime(s.departure);
+ const stopLines=s.stops.map(x=>x.name+" ("+(x.departure||x.arrival?fmtTime(x.departure||x.arrival):"hora no indicada")+")");
+ const routeText="Servicio ALSA · "+s.line+(s.headsign?" · "+s.headsign:"")+"\nHorario GTFS: "+fmtTime(s.departure)+" – "+fmtTime(s.arrival)+"\nParadas del recorrido ("+s.stops.length+"):\n"+stopLines.join("\n");
+ const current=$("notes").value.trim();$("notes").value=routeText+(current?"\n\nObservaciones: "+current:"");
+ $("gtfs-status").textContent="Recorrido seleccionado. Se han añadido "+s.stops.length+" paradas a las notas.";
+ toast("Recorrido ALSA añadido al registro.");
+}
+function findStopId(name){if(!gtfs||!name)return "";const s=gtfs.stopList.find(x=>x.name===name);return s?s.id:""}
+function saveConfig(e){
+ e.preventDefault();const url=$("worker-url").value.trim().replace(/\/+$/,""),key=$("app-key").value.trim();if(!/^https:\/\/.+\/api$/i.test(url)){toast("La URL debe terminar en /api y usar HTTPS.");return}if(!key){toast("Introduce la clave de acceso de la aplicación.");return}
+ localStorage.setItem(STORE_URL,url);localStorage.setItem(STORE_KEY,key);toast("Configuración guardada en este navegador.");loadTrips();
+}
+function loadConfigForm(){$("worker-url").value=getApiBase();$("app-key").value=getApiKey()}
+function forgetKey(){localStorage.removeItem(STORE_KEY);localStorage.removeItem(STORE_URL);trips=[];setConnection("bad","Configuración pendiente");renderAll();loadConfigForm();toast("Conexión local eliminada.")}
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
+document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.goto)));
+$("trip-form").addEventListener("submit",saveTrip);$("cancel").addEventListener("click",resetForm);$("find-service").addEventListener("click",findAlsaServices);$("gtfs-results").addEventListener("click",e=>{const b=e.target.closest("[data-choose-service]");if(b)chooseService(Number(b.dataset.chooseService))});
+$("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("refresh").addEventListener("click",loadTrips);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
+$("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
+$("date").value=DEFAULT_DATE;loadConfigForm();renderAll();loadTrips();
 })();
 </script>
 </body>
