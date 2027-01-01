@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#0b1422;--sidebar:#0e1a2b;--panel:#132239;--panel2:#172943;--line:#263b57;--muted:#91a5bd;--text:#f2f6fc;--lime:#c8f169;--cyan:#69d7dc;--orange:#ffbd75;--red:#ff8585;--r:19px;--shadow:0 18px 50px #0003}
@@ -40,7 +39,7 @@
    <article class="stat"><div class="statlabel">VIAJES REGISTRADOS</div><div class="statvalue" id="stat-trips">—</div><div class="statfoot">trayectos en tu historial</div><span class="staticon">↗</span></article>
    <article class="stat"><div class="statlabel">GASTO ACUMULADO</div><div class="statvalue" id="stat-spend">—</div><div class="statfoot">importe total en euros</div><span class="staticon">€</span></article>
    <article class="stat"><div class="statlabel">OPERADORES</div><div class="statvalue" id="stat-operators">—</div><div class="statfoot">empresas diferentes</div><span class="staticon">▣</span></article>
-   <article class="stat"><div class="statlabel">CIUDADES</div><div class="statvalue" id="stat-cities">—</div><div class="statfoot">orígenes y destinos únicos</div><span class="staticon">⌖</span></article>
+   <article class="stat"><div class="statlabel">LUGARES</div><div class="statvalue" id="stat-cities">—</div><div class="statfoot">orígenes y destinos únicos</div><span class="staticon">⌖</span></article>
   </div>
   <div class="dashboard-grid">
    <section class="panel">
@@ -133,7 +132,7 @@ const $=id=>document.getElementById(id);
 const STORE_URL="viajes_worker_url";
 const STORE_KEY="viajes_app_key";
 const DEFAULT_DATE=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Madrid"});
-let trips=[],gtfs=null,gtfsPromise=null,selectedServices=[];
+let trips=[],gtfs=null,gtfsPromise=null,selectedServices=[],loadError="";
 function getApiBase(){return (localStorage.getItem(STORE_URL)||"").trim().replace(/\/+$/,"")}
 function getApiKey(){return localStorage.getItem(STORE_KEY)||""}
 function toast(msg){$("toast").textContent=msg;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3600)}
@@ -158,10 +157,10 @@ function mapRows(rows){
 function rHasData(t){return [t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.price,t.notes].some(v=>String(v??"").trim()!=="")}
 function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");let n=Number(s);return Number.isFinite(n)?n:""}
 async function loadTrips(){
- if(!getApiBase()){setConnection("bad","Configura Cloudflare en Ajustes");renderAll();return}
+ if(!getApiBase()){loadError="Configura primero el servidor en Ajustes.";setConnection("bad","Configura Cloudflare en Ajustes");renderAll();return}
  setConnection("","Conectando…");
- try{const h=await api("/health");const data=await api("/trips");trips=mapRows(data.rows||[]);setConnection("ok",h.sheetTitle||"Google Sheets conectado");renderAll()}
- catch(e){setConnection("bad",e.message);$("journeys-state").textContent=e.message;renderAll()}
+ try{const h=await api("/health");const data=await api("/trips");trips=mapRows(data.rows||[]);loadError="";setConnection("ok",h.sheetTitle||"Google Sheets conectado");renderAll()}
+ catch(e){loadError=e.message;setConnection("bad",e.message);$("journeys-state").textContent=e.message;renderAll()}
 }
 function stats(){
  const spend=trips.reduce((s,t)=>s+(Number(t.price)||0),0),ops=[...new Set(trips.map(t=>canonicalOperator(t.operator)).filter(Boolean))],cities=[...new Set(trips.flatMap(t=>[t.origin,t.destination]).filter(Boolean).map(norm))];
@@ -177,7 +176,7 @@ function renderRecent(){
  target.innerHTML=list.map(t=>{let d=dateInput(t.date),date=d?new Date(d+"T12:00:00"):null;return '<div class="recent"><div class="dateblock"><b>'+(date?date.getDate():"—")+'</b><small>'+(date?date.toLocaleDateString("es-ES",{month:"short"}):"—")+'</small></div><div style="min-width:0"><div class="recentroute">'+esc(t.origin)+' → '+esc(t.destination)+'</div><div class="recentmeta">'+esc(canonicalOperator(t.operator))+' · '+esc(t.tripNo||"")+'</div></div><div class="recentprice">'+(t.price===""?"—":money(t.price))+'</div></div>'}).join("");
 }
 function renderTable(){
- const state=$("journeys-state"),wrap=$("table-wrap");if(!trips.length){state.textContent="Todavía no hay viajes guardados en la hoja.";state.classList.remove("hidden");wrap.classList.add("hidden");return}
+ const state=$("journeys-state"),wrap=$("table-wrap");if(!trips.length){state.textContent=loadError||"Todavía no hay viajes guardados en la hoja.";state.classList.remove("hidden");wrap.classList.add("hidden");return}
  const q=norm($("search").value),op=$("operator-filter").value;
  const visible=[...trips].filter(t=>(!op||canonicalOperator(t.operator)===op)&&(!q||norm([t.tripNo,t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.notes].join(" ")).includes(q))).sort((a,b)=>dateInput(b.date).localeCompare(dateInput(a.date)));
  if(!visible.length){state.textContent="No hay resultados con esos filtros.";state.classList.remove("hidden");wrap.classList.add("hidden");return}
@@ -224,7 +223,7 @@ function fmtTime(t){if(!t)return "—";const p=String(t).split(":");return p.len
 function serviceIsActive(serviceId,date,calendar,exceptions){
  const ymd=date.replace(/-/g,""),ex=exceptions.get(serviceId+"|"+ymd);if(ex===1)return true;if(ex===2)return false;
  const c=calendar.get(serviceId);if(!c||ymd<c.start||ymd>c.end)return false;
- const day=new Date(date+"T12:00:00").getDay(),col=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][day];return c[col]==="1";
+ const parts=date.split("-").map(Number),day=new Date(Date.UTC(parts[0],parts[1]-1,parts[2])).getUTCDay(),col=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"][day];return c[col]==="1";
 }
 async function loadGtfs(){
  if(gtfs)return gtfs;if(gtfsPromise)return gtfsPromise;
@@ -307,7 +306,6 @@ function chooseService(i){
  $("gtfs-status").textContent="Recorrido seleccionado. Se han añadido "+s.stops.length+" paradas a las notas.";
  toast("Recorrido ALSA añadido al registro.");
 }
-function findStopId(name){if(!gtfs||!name)return "";const s=gtfs.stopList.find(x=>x.name===name);return s?s.id:""}
 function saveConfig(e){
  e.preventDefault();const url=$("worker-url").value.trim().replace(/\/+$/,""),key=$("app-key").value.trim();if(!/^https:\/\/.+\/api$/i.test(url)){toast("La URL debe terminar en /api y usar HTTPS.");return}if(!key){toast("Introduce la clave de acceso de la aplicación.");return}
  localStorage.setItem(STORE_URL,url);localStorage.setItem(STORE_KEY,key);toast("Configuración guardada en este navegador.");loadTrips();
