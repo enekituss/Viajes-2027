@@ -105,39 +105,29 @@ function sameSecret(a, b) {
 }
 
 async function latestGtfsZip(request, env, ctx, origin) {
-  const cache = caches.default;
-  const cacheKey = new Request("https://viajes-2027-internal-cache.invalid/alsa-latest.zip");
-  const cached = await cache.match(cacheKey);
-  if (cached) {
-    const headers = new Headers(cached.headers);
-    headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Headers", "X-App-Key");
-    headers.set("Access-Control-Allow-Methods", "GET, OPTIONS");
-    headers.set("Vary", "Origin");
-    return new Response(cached.body, { status: 200, headers });
-  }
-
+  // Retrieve the current feed for this request only. It is streamed to the
+  // browser, parsed in memory by the app, and is not stored in Worker cache.
   const page = await fetch("https://mobilitydatabase.org/feeds/gtfs/mdb-2825", {
     headers: { "User-Agent": "Viajes-2027/1.0 (personal GTFS reader)" }
   });
   if (!page.ok) throw new Error("No se ha podido consultar la ficha de ALSA en Mobility Database.");
   const html = await page.text();
-  const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\s<>]+?\.zip/g)];
+  const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\\s<>]+?\.zip/g)];
   if (!matches.length) throw new Error("No se ha localizado el enlace de descarga más reciente del GTFS de ALSA.");
   const downloadUrl = matches[0][0].replace(/&amp;/g, "&");
   const zip = await fetch(downloadUrl);
   if (!zip.ok) throw new Error("La descarga del GTFS ha fallado con HTTP " + zip.status + ".");
-  const headers = new Headers({
-    "Content-Type": "application/zip",
-    "Cache-Control": "public, max-age=21600",
-    "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Headers": "X-App-Key",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
-    "Vary": "Origin"
+  return new Response(zip.body, {
+    status: 200,
+    headers: {
+      "Content-Type": "application/zip",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Headers": "X-App-Key",
+      "Access-Control-Allow-Methods": "GET, OPTIONS",
+      "Vary": "Origin"
+    }
   });
-  const response = new Response(zip.body, { status: 200, headers });
-  ctx.waitUntil(cache.put(cacheKey, response.clone()));
-  return response;
 }
 
 export default {
