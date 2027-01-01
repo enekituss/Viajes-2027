@@ -32,7 +32,7 @@
  <div class="sidebottom"><div class="sidecard"><b>Tu historial, siempre al día.</b><p>Los registros se sincronizan directamente con tu hoja privada de Google Sheets.</p></div><div class="sidefoot">VIAJES · 2027</div></div>
 </aside>
 <main class="main">
- <header class="topbar"><div class="crumb" id="crumb">PANEL PERSONAL / INICIO</div><div class="topright"><div class="connection bad" id="connection"><i class="dot"></i><span id="connection-text">Configuración pendiente</span></div><div class="profile"><div class="avatar">E</div><span>Eneko</span></div></div></header>
+ <header class="topbar"><div class="crumb" id="crumb">PANEL PERSONAL / INICIO</div><div class="topright"><div class="connection bad" id="connection"><i class="dot"></i><span id="connection-text">Inicia sesión en Google</span></div><button class="btn primary" type="button" id="connect-google">Conectar Google</button><div class="profile"><div class="avatar">E</div><span>Eneko</span></div></div></header>
 
  <section class="view active" id="view-dashboard">
   <div class="hero"><div><div class="eyebrow">TU HISTORIAL DE TRANSPORTE</div><h1>Cada viaje cuenta.<br><span>Todos en un mismo lugar.</span></h1><p>Registra trayectos, completa recorridos de ALSA con datos oficiales y consulta cómo te mueves durante el año.</p></div><div class="year-chip"><strong>’27</strong><span>ON THE ROAD</span></div></div>
@@ -95,24 +95,23 @@
  </section>
 
  <section class="view" id="view-settings">
-  <div class="eyebrow">PREFERENCIAS Y CONEXIONES</div><h1 class="section-title">Ajustes</h1><p class="section-lead">Configura la conexión persistente con Google y la consulta del GTFS de ALSA.</p>
+  <div class="eyebrow">PREFERENCIAS Y CONEXIONES</div><h1 class="section-title">Ajustes</h1><p class="section-lead">Conecta tu cuenta de Google para sincronizar los viajes. Configura el acceso al feed GTFS de ALSA por separado.</p>
   <div class="settings-grid">
    <section class="panel">
-    <div class="panelhead"><div><div class="eyebrow">SINCRONIZACIÓN</div><div class="paneltitle">Google Sheets automático</div><div class="panelsub">Sin ventanas OAuth ni botón «Conectar Google» en cada visita.</div></div></div>
-    <div class="settingrow"><b>Conexión provisional desde el navegador</b><p>Mientras se despliega Cloudflare, puedes acceder a tu hoja directamente con tu cuenta de Google. Esta opción requiere volver a autorizar en una sesión nueva; la conexión permanente se activará al configurar el servidor.</p><div style="margin-top:10px"><button type="button" class="btn" id="fallback-connect">Conectar Google provisionalmente</button></div></div>
+    <div class="panelhead"><div><div class="eyebrow">SINCRONIZACIÓN</div><div class="paneltitle">Google Sheets</div><div class="panelsub">Conexión directa mediante el inicio de sesión de Google, como en la versión anterior.</div></div></div>
+    <div class="settingrow"><b>Conectar tu cuenta</b><p>Inicia sesión con la cuenta que tiene permisos de edición en la hoja. Una vez conectado, cada alta, edición o eliminación se guarda directamente en Google Sheets.</p><div style="margin-top:10px"><button type="button" class="btn primary" id="fallback-connect">Conectar Google</button></div></div>
     <form class="configform" id="config-form">
      <label class="field"><span>URL del servidor Cloudflare Worker</span><input id="worker-url" type="url" placeholder="https://viajes-2027-api.tucuenta.workers.dev/api" required></label>
      <label class="field"><span>Clave privada de acceso a la aplicación</span><input id="app-key" type="password" placeholder="La clave configurada como APP_ACCESS_KEY" required autocomplete="new-password"></label>
      <div class="formactions"><button type="submit" class="btn primary">Guardar conexión</button><button type="button" class="btn ghost" id="forget-key">Cerrar sesión</button></div>
     </form>
-    <div class="settingrow"><b id="settings-status">Conexión no configurada</b><p id="settings-detail">Cuando el servidor esté desplegado, la web consultará Google automáticamente al abrirse.</p></div>
-    <div class="notice"><strong>Importante:</strong> las credenciales de Google se guardan exclusivamente como secretos en Cloudflare, nunca en GitHub ni en el navegador. La hoja sigue siendo privada y no necesita compartirse públicamente.</div>
+    <div class="settingrow"><b id="settings-status">Google desconectado</b><p id="settings-detail">La autorización se realiza con Google Identity Services. La hoja permanece privada y los cambios se escriben directamente en ella.</p></div>
    </section>
    <section class="panel">
-    <div class="panelhead"><div><div class="eyebrow">DATOS DE TRANSPORTE</div><div class="paneltitle">GTFS oficial de ALSA</div></div><span class="gtfsbadge">AUTOMÁTICO</span></div>
+    <div class="panelhead"><div><div class="eyebrow">DATOS DE TRANSPORTE</div><div class="paneltitle">GTFS oficial de ALSA</div></div><span class="gtfsbadge">CONSULTA EN MEMORIA</span></div>
     <div class="settingrow"><b>Origen del feed</b><p>Mobility Database, que recoge el conjunto de datos oficial publicado desde el Punto de Acceso Nacional español.</p></div>
     <div class="settingrow"><b>Consulta de servicios</b><p>La web compara origen, destino, fecha y hora aproximada, y recupera las paradas intermedias del mismo viaje programado.</p></div>
-    <div class="settingrow"><b>Actualización</b><p>El servidor obtiene la versión más reciente disponible del feed y la mantiene en caché durante unas horas.</p></div>
+    <div class="settingrow"><b>Actualización</b><p>Al buscar un servicio se obtiene el feed vigente, se procesa temporalmente en memoria para consultar los horarios y las paradas, y se descarta al terminar. No se guarda una copia permanente ni se añade a Google Sheets.</p></div>
     <p class="gtfsnote">El GTFS contiene horarios programados: no confirma que el autobús haya realizado realmente todas las paradas ni aporta su posición en tiempo real. Comprueba el servicio elegido antes de guardar.</p>
     <div style="margin-top:15px"><a href="https://nap.transportes.gob.es/ConjuntoDato/Detail/932" target="_blank" rel="noopener" style="color:var(--lime);font-size:11px;font-weight:800">Ficha oficial del conjunto de datos ↗</a></div>
    </section>
@@ -160,18 +159,10 @@ async function browserSheetsRequest(path,options){
  if(match&&options?.method==="DELETE"){const row=Number(match[1]);const meta=await call("?fields=sheets.properties");const sheet=(meta.sheets||[]).find(x=>x.properties?.title==="Línea Regular");if(!sheet)throw new Error('No existe la pestaña "Línea Regular".');await call(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:sheet.properties.sheetId,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});return {ok:true}}
  throw new Error("Operación de Google Sheets no reconocida.");
 }
-async function api(path,options){
- const base=getApiBase();
- if(!base)return browserSheetsRequest(path,options);
- const headers={"Content-Type":"application/json","X-App-Key":getApiKey(),...(options&&options.headers||{})};
- const res=await fetch(base+path,{...(options||{}),headers});
- const data=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error(data.error||("Error del servidor ("+res.status+")."));
- return data;
-}
+async function api(path,options){return browserSheetsRequest(path,options)}
 function startBrowserAuth(){
  if(!window.google?.accounts?.oauth2){toast("Google no está cargado. Recarga la página.");return}
- tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SHEET_SCOPE,callback:async response=>{if(response.error){toast("No se pudo conectar Google: "+response.error);return}accessToken=response.access_token;await loadTrips()}});
+ tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SHEET_SCOPE,callback:async response=>{if(response.error){toast("No se pudo conectar Google: "+response.error);return}accessToken=response.access_token;setConnection("","Conectando con Google…");await loadTrips()}});
  tokenClient.requestAccessToken({prompt:"consent"});
 }
 function canonicalOperator(v){const s=String(v||"").trim();return /^alsa(?:\b|[ -])/i.test(s)?"ALSA":s}
@@ -181,7 +172,7 @@ function mapRows(rows){
 function rHasData(t){return [t.date,t.operator,t.origin,t.destination,t.vehicle,t.fleet,t.price,t.notes].some(v=>String(v??"").trim()!=="")}
 function parsePrice(v){if(v===undefined||v===null||v==="")return "";if(typeof v==="number")return v;let s=String(v).replace(/[€\s]/g,"");if(s.includes(",")&&s.includes("."))s=s.replace(/\./g,"").replace(",",".");else if(s.includes(","))s=s.replace(",",".");let n=Number(s);return Number.isFinite(n)?n:""}
 async function loadTrips(){
- if(!getApiBase()&&!accessToken){loadError="Conecta Google provisionalmente en Ajustes o configura el servidor Cloudflare.";setConnection("bad","Google aún no conectado");renderAll();return}
+ if(!accessToken){loadError="Inicia sesión con Google para consultar y modificar tu hoja.";setConnection("bad","Google desconectado");renderAll();return}
  setConnection("","Conectando…");
  try{const h=await api("/health");const data=await api("/trips");trips=mapRows(data.rows||[]);loadError="";setConnection("ok",h.sheetTitle||"Google Sheets conectado");renderAll()}
  catch(e){loadError=e.message;setConnection("bad",e.message);$("journeys-state").textContent=e.message;renderAll()}
@@ -340,7 +331,7 @@ function forgetKey(){localStorage.removeItem(STORE_KEY);localStorage.removeItem(
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.goto)));
 $("trip-form").addEventListener("submit",saveTrip);$("cancel").addEventListener("click",resetForm);$("find-service").addEventListener("click",findAlsaServices);$("gtfs-results").addEventListener("click",e=>{const b=e.target.closest("[data-choose-service]");if(b)chooseService(Number(b.dataset.chooseService))});
-$("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("fallback-connect").addEventListener("click",startBrowserAuth);$("refresh").addEventListener("click",loadTrips);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
+$("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",startBrowserAuth);$("refresh").addEventListener("click",loadTrips);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
 $("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
 $("date").value=DEFAULT_DATE;loadConfigForm();renderAll();loadTrips();
 })();
