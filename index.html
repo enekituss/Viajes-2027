@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b2c">
 <title>Viajes 2027 · Panel personal</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8f169'/%3E%3Cpath d='M14 17c0-3 3-5 7-5h22c4 0 7 2 7 5v27c0 3-2 5-5 5h-2v4h-5v-4H26v4h-5v-4h-2c-3 0-5-2-5-5V17zm7 1v17h22V18H21zm1 22a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm20 0a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' fill='%23101b2c'/%3E%3Cpath d='M24 23h7v7h-7zm11 0h6v7h-6z' fill='%23c8f169'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -28,7 +29,7 @@
 <body>
 <div class="app">
 <header class="site-header">
- <div class="site-brand"><div class="brandmark">↗</div><div><strong>viajes<span style="color:var(--lime)">.</span></strong><small>REGISTRO PERSONAL · 2027</small></div></div>
+ <div class="site-brand"><div class="brandmark" aria-hidden="true"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 5.5C5 4.12 6.12 3 7.5 3h9C17.88 3 19 4.12 19 5.5V18h-14V5.5Z" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 6h9v6h-9zM8 18v2m8-2v2M5 14h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg></div><div><strong>viajes<span style="color:var(--lime)">.</span></strong><small>REGISTRO PERSONAL · 2027</small></div></div>
  <nav class="topnav" aria-label="Navegación principal">
   <button class="active" data-view="home">Mapa</button>
   <button data-view="full-map">Mapa completo</button>
@@ -188,7 +189,8 @@
      <label class="field"><span>Clave de acceso del proxy GTFS</span><input id="app-key" type="password" placeholder="APP_ACCESS_KEY" autocomplete="new-password"></label>
      <div class="formactions"><button type="submit" class="btn primary">Guardar servidor GTFS</button><button type="button" class="btn ghost" id="forget-key">Borrar configuración</button></div>
     </form>
-    <div class="settingrow"><b>Origen del feed</b><p>Mobility Database / Punto de Acceso Nacional español. Los horarios son programados, no GPS en directo.</p></div>
+    <div style="margin-top:12px"><button type="button" class="btn" id="test-gtfs">Probar conexión con GTFS de ALSA</button><p class="formhint" id="gtfs-settings-status">Guarda la URL del Worker y la clave de acceso antes de probar.</p></div>
+    <div class="settingrow"><b>Origen del feed</b><p>GTFS oficial de ALSA, distribuido por el Punto de Acceso Nacional y replicado en Mobility Database / Transitland. Atribución: <a href="https://www.transportes.gob.es/" target="_blank" rel="noopener" style="color:var(--lime)">Ministerio de Transportes (MITRAMS)</a>.</p></div>
    </section>
   </div>
   <section class="panel" style="margin-top:16px">
@@ -224,6 +226,7 @@ const TRIP_HEADERS=["Nº viaje","Fecha","Operador","Origen","Destino","Modelo ve
 const PASS_HEADERS=["ID","Nombre","Precio","Moneda","Fecha inicio","Fecha fin","Duración días","Operador","Notas"];
 let trips=[],passes=[],accessToken=null,tokenClient=null,selectedServices=[],selectedRouteStops=[],gtfs=null,gtfsPromise=null,loadError="",editingRow=null;
 let maps={},mapLayers={},countryDataPromise=null,geoCache=new Map();
+let appHistoryReady=false,activeAppView="home",activeStatSection="trips",historySuppressed=false;
 const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
 const GEO_STORAGE="viajes_map_enrichment";let lastGeoLookup=0;
 const $safe=(id)=>$(id);
@@ -399,7 +402,9 @@ function renderAll(){
  stats();renderTable();renderTripStats();renderStations();renderOperators();renderExpenses();renderVehicles();renderPasses();
  if(maps.home)renderMap("home","trips");if(maps.full)renderMap("full","trips");
 }
-function showView(name){
+function showView(name,recordHistory=true){
+ activeAppView=name;
+ if(recordHistory&&appHistoryReady&&!historySuppressed)history.pushState({viajesApp:true,view:name,stat:activeStatSection},"",location.href);
  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
  document.querySelectorAll(".topnav button[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
  if(name==="home"){setTimeout(()=>{if(!maps.home)initMap("home-map","home");else maps.home.invalidateSize();renderMap("home","trips")},80)}
@@ -407,7 +412,9 @@ function showView(name){
  if(name==="statistics"){setTimeout(()=>{if(!maps.stations&&$("stat-stations-page").classList.contains("active"))initMap("stations-map","stations");else if(maps.stations)maps.stations.invalidateSize()},80)}
  if(name==="add")$("form-connection").textContent=accessToken?"Conectado con Google Sheets.":"Conecta Google antes de guardar.";
 }
-function showStatPage(name){
+function showStatPage(name,recordHistory=true){
+ activeStatSection=name;
+ if(recordHistory&&appHistoryReady&&!historySuppressed)history.pushState({viajesApp:true,view:"statistics",stat:name},"",location.href);
  document.querySelectorAll(".stat-page").forEach(p=>p.classList.toggle("active",p.id==="stat-"+name+"-page"));
  document.querySelectorAll(".stats-tabs button").forEach(b=>b.classList.toggle("active",b.dataset.stat===name));
  if(name==="stations")setTimeout(()=>{if(!maps.stations)initMap("stations-map","stations");else maps.stations.invalidateSize();renderMap("stations","stations")},100);
@@ -566,6 +573,13 @@ async function loadGtfs(){
   stopList.sort((a,b)=>a.name.localeCompare(b.name,"es"));const opts=stopList.map(s=>'<option value="'+esc(s.name+' ['+s.id+']')+'"></option>').join("");$("origin-list").innerHTML=opts;$("destination-list").innerHTML=opts;gtfs={stopMap,stopList,routeMap,tripMap,calendar,exceptions,stopTimesText};$("gtfs-status").textContent="GTFS preparado: "+stopList.length.toLocaleString("es-ES")+" paradas disponibles.";return gtfs;
  })().catch(e=>{gtfsPromise=null;throw e});return gtfsPromise;
 }
+async function testGtfsConnection(){
+ const btn=$("test-gtfs"),status=$("gtfs-settings-status");
+ btn.disabled=true;btn.textContent="Comprobando GTFS…";status.textContent="Conectando con el proxy y descargando el feed de ALSA…";
+ try{const data=await loadGtfs();status.textContent="Conexión correcta: "+data.stopList.length.toLocaleString("es-ES")+" paradas cargadas y listas para buscar servicios.";toast("GTFS de ALSA conectado correctamente.")}
+ catch(e){status.textContent="No se ha podido conectar: "+e.message;toast(e.message)}
+ finally{btn.disabled=false;btn.textContent="Probar conexión con GTFS de ALSA"}
+}
 function findStop(input,data){
  const raw=$(input).value.trim(),match=raw.match(/\[([^\]]+)\]$/);if(match&&data.stopMap.has(match[1]))return data.stopMap.get(match[1]);
  const exact=data.stopList.filter(s=>norm(s.name)===norm(raw));if(exact.length===1)return exact[0];if(exact.length>1)throw new Error("Hay varias paradas con ese nombre. Elige la sugerencia con identificador.");const partial=data.stopList.filter(s=>norm(s.name).includes(norm(raw)));if(partial.length===1)return partial[0];throw new Error("Selecciona una parada de las sugerencias del GTFS.");
@@ -604,7 +618,7 @@ function bindEvents(){
  $("add-trip-top").addEventListener("click",()=>{resetForm();showView("add")});
  $("trip-form").addEventListener("submit",saveTrip);$("cancel-add").addEventListener("click",()=>showView("trips"));$("cancel-edit").addEventListener("click",resetForm);
  $("find-service").addEventListener("click",findAlsaServices);$("gtfs-results").addEventListener("click",e=>{const b=e.target.closest("[data-choose-service]");if(b)chooseService(Number(b.dataset.chooseService))});
- $("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("pass-form").addEventListener("submit",savePass);$("pass-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-pass]");if(b)deletePass(Number(b.dataset.deletePass))});
+ $("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("test-gtfs").addEventListener("click",testGtfsConnection);$("pass-form").addEventListener("submit",savePass);$("pass-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-pass]");if(b)deletePass(Number(b.dataset.deletePass))});
  $("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",()=>{if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")disconnectGoogle();else startBrowserAuth()});
  $("refresh").addEventListener("click",loadAll);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
  $("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
@@ -618,6 +632,23 @@ function init(){
  if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1"){setConnection("","Recuperando Google…");$("connect-google").textContent="Desconectar Google";restoreGoogleConnection()}
  else{setConnection("bad","Google desconectado");$("connect-google").textContent="Conectar Google"}
  if(window.L)initMap("home-map","home");
+ // Keep Back navigation inside the app. It still visits previous sections;
+ // only the final step from the home map is trapped.
+ history.replaceState({viajesApp:true,sentinel:true,view:"home",stat:"trips"},"",location.href);
+ history.pushState({viajesApp:true,view:"home",stat:"trips"},"",location.href);
+ appHistoryReady=true;
+ window.addEventListener("popstate",event=>{
+  const state=event.state;
+  historySuppressed=true;
+  if(state?.viajesApp){
+   showView(state.view||"home",false);
+   if(state.view==="statistics")showStatPage(state.stat||"trips",false);
+  }else{
+   showView("home",false);showStatPage("trips",false);
+  }
+  historySuppressed=false;
+  if(state?.sentinel||!state?.viajesApp)history.pushState({viajesApp:true,view:activeAppView,stat:activeStatSection},"",location.href);
+ });
 }
 init();
 })();
