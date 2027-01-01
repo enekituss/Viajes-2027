@@ -495,7 +495,6 @@ async function resolveTripRoute(d){
  const route=from&&to?await roadRoute(from,to):null;
  if(route&&d.distanceKm==="")d.distanceKm=route.distanceKm.toFixed(1);
  const dur=timeDiff(d.departure,d.arrival);if(d.durationMin===""&&dur!=="")d.durationMin=dur;
- if(d.durationMin===""&&route?.durationMin)d.durationMin=Math.round(route.durationMin);
  d.routeGeometry=route?.geometry?JSON.stringify(route.geometry):"";
  return route;
 }
