@@ -5,86 +5,71 @@ Panel personal para registrar viajes en transporte público, consultar estadíst
 ## Estructura
 
 - `index.html`: aplicación web responsive.
-- `worker/src/index.js`: API privada en Cloudflare Workers.
+- `worker/src/index.js`: proxy temporal para obtener el feed GTFS de ALSA.
 - `worker/wrangler.toml`: configuración de despliegue.
 - `worker/package.json`: comandos y dependencia de Wrangler.
 
-La hoja de cálculo sigue usando la pestaña **Línea Regular** y sus nueve columnas originales (A:I). El itinerario de paradas recuperado del GTFS se añade al campo **Notas**, sin modificar la estructura de tu hoja.
+La hoja utiliza la pestaña **Línea Regular** y conserva sus nueve columnas originales (A:I). El itinerario de paradas recuperado del GTFS se añade al campo **Notas**.
 
-## 1. Conexión persistente con Google Sheets
+## 1. Google Sheets: inicio de sesión directo
 
-La web ya no utiliza el inicio de sesión OAuth del navegador. La conexión se realiza desde Cloudflare Workers mediante una cuenta de servicio de Google. Así, Google no te pedirá autorizar la aplicación cada vez que abras la web.
+La conexión con Google funciona directamente desde el navegador mediante Google Identity Services y la misma autorización OAuth que utilizaba la versión anterior.
 
-### Crear una cuenta de servicio
+1. Abre la web publicada.
+2. Pulsa **Conectar Google**.
+3. Inicia sesión con la cuenta que tiene permisos de edición en la hoja.
+4. La aplicación lee la pestaña `Línea Regular`. Cada alta, edición o eliminación se escribe directamente en Google Sheets.
 
-1. Abre [Google Cloud Console](https://console.cloud.google.com/).
-2. Selecciona o crea un proyecto y habilita **Google Sheets API**.
-3. En **IAM y administración → Cuentas de servicio**, crea una cuenta de servicio.
-4. Genera una clave JSON y descárgala.
-5. Abre el JSON y localiza `client_email` y `private_key`.
-6. Comparte tu hoja de cálculo con el valor de `client_email`, dándole permiso de **Editor**.
+No se necesita Cloudflare ni una cuenta de servicio de Google para leer o guardar viajes. La hoja permanece privada. Al abrir una nueva sesión del navegador, puede ser necesario volver a iniciar sesión con Google.
 
-No compartas la hoja como pública. La cuenta de servicio solo necesita acceso a esa hoja.
+## 2. Consulta de servicios y paradas ALSA
 
-### Desplegar la API
+La web consulta el feed GTFS de ALSA publicado desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/ConjuntoDato/Detail/932), cuya ficha se localiza en [Mobility Database](https://mobilitydatabase.org/feeds/gtfs/mdb-2825).
 
-Instala Node.js y Wrangler. Después, desde la carpeta `worker`:
+El feed se obtiene **cuando el usuario pulsa Buscar servicio y paradas ALSA**. El proceso es:
+
+1. El Worker consulta la ficha de ALSA y obtiene la URL del ZIP vigente.
+2. El ZIP se transmite al navegador y se procesa en memoria con JSZip.
+3. La aplicación consulta paradas, viajes, calendario y horarios para la fecha seleccionada.
+4. Muestra los servicios que pasan por origen y destino en ese orden, próximos a la hora indicada.
+5. Al seleccionar un servicio, añade línea, horarios y todas las paradas del tramo a las notas del viaje.
+
+**No se guarda el ZIP en disco, en Google Sheets ni en una base de datos.** El Worker responde con `Cache-Control: no-store`; el navegador conserva los datos ya procesados solo en memoria durante esa sesión de la página, para no repetir la descarga si se hacen varias búsquedas. Al recargar o cerrar la página, esa copia temporal desaparece.
+
+El buscador admite una diferencia máxima de tres horas entre la hora indicada y la salida programada. El GTFS contiene **horarios programados**, no posiciones GPS ni confirmación de que el servicio real haya efectuado cada parada.
+
+### Configurar el proxy GTFS en Cloudflare
+
+Google Sheets no depende de este proxy. Cloudflare se utiliza únicamente para obtener el ZIP de Mobility Database evitando problemas CORS del navegador.
+
+Desde la carpeta `worker`:
 
 ```bash
 npm install
 npx wrangler login
-npx wrangler secret put GOOGLE_SA_EMAIL
-npx wrangler secret put GOOGLE_SA_PRIVATE_KEY
 npx wrangler secret put APP_ACCESS_KEY
 npm run deploy
 ```
 
-Al introducir los secretos:
-- `GOOGLE_SA_EMAIL`: el valor `client_email` del JSON.
-- `GOOGLE_SA_PRIVATE_KEY`: el valor completo de `private_key`, incluidos `BEGIN PRIVATE KEY` y `END PRIVATE KEY`.
-- `APP_ACCESS_KEY`: crea una contraseña larga y aleatoria. La utilizarás una vez en los ajustes de la web.
+Crea una clave larga y aleatoria para `APP_ACCESS_KEY`. No la subas a GitHub.
 
-**No subas el JSON ni la clave privada a GitHub.** Los secretos se guardan en Cloudflare. El ID de la hoja y el origen permitido ya están configurados en `wrangler.toml`.
+En Cloudflare, configura también la variable `ALLOWED_ORIGIN` con el origen exacto de la web publicada, por ejemplo:
 
-Cuando Wrangler termine, te mostrará una URL parecida a:
+`https://enekituss.github.io`
+
+Al terminar el despliegue, Wrangler mostrará una URL parecida a:
 
 `https://viajes-2027-api.TU-CUENTA.workers.dev`
 
-### Conectar la web
+En la web, abre **Ajustes → GTFS oficial de ALSA** y configura:
+- URL del servidor: la URL del Worker terminada en `/api`.
+- Clave de acceso: el valor de `APP_ACCESS_KEY`.
 
-1. Abre la web publicada.
-2. Entra en **Ajustes**.
-3. En URL del servidor, introduce la URL anterior añadiendo `/api` al final.
-4. Introduce el mismo valor que has guardado como `APP_ACCESS_KEY`.
-5. Pulsa **Guardar conexión**.
+Esta configuración se guarda localmente en el navegador y solo sirve para el proxy GTFS. No interviene en la conexión con Google Sheets.
 
-La URL y la clave de acceso se guardan en el almacenamiento local de ese navegador. No se guardan en el repositorio. La clave no es una credencial de Google: protege el acceso a tu API. Al borrar los datos del navegador tendrás que introducirla otra vez, pero no tendrás que volver a autorizar Google.
+## 3. Estructura de Google Sheets
 
-### Acceso provisional antes de desplegar Cloudflare
-
-La interfaz incluye en Ajustes el botón **Conectar Google provisionalmente**. Sirve para seguir leyendo y modificando la hoja directamente desde el navegador mientras preparas el Worker. Este modo sí requiere renovar la autorización de Google al comenzar una nueva sesión. La conexión permanente y la consulta del GTFS pasan a funcionar al configurar el Worker.
-
-## 2. Consulta de servicios y paradas ALSA
-
-La API consulta la ficha de ALSA en [Mobility Database](https://mobilitydatabase.org/feeds/gtfs/mdb-2825), que recoge el feed oficial publicado desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/ConjuntoDato/Detail/932).
-
-Al pulsar **Buscar servicio y paradas ALSA**, la web:
-
-1. Descarga el GTFS más reciente disponible a través del Worker.
-2. Permite seleccionar las paradas de origen y destino, fecha y hora aproximada.
-3. Busca viajes programados que incluyan ambas paradas en ese orden y estén activos en la fecha elegida.
-4. Muestra los servicios más próximos a la hora indicada.
-5. Al seleccionar uno, rellena el operador como **ALSA** y añade a Notas la línea, los horarios y todas las paradas del tramo.
-
-El buscador admite una diferencia máxima de tres horas entre la hora indicada y la salida programada. Puedes cambiar la hora y repetir la búsqueda.
-
-El GTFS contiene **horarios programados**, no posiciones GPS ni confirmación de que el servicio real haya efectuado cada parada. Conviene comprobar que el servicio seleccionado coincide con el viaje realizado. La primera descarga y lectura del ZIP puede tardar algo más porque el feed comprimido se procesa en el navegador.
-
-El Worker mantiene la descarga en caché durante seis horas. Al caducar, consulta la ficha de Mobility Database y obtiene el archivo más reciente.
-
-## 3. Datos de Google Sheets
-
-Se usa la pestaña `Línea Regular` y el esquema original:
+Se usa la pestaña `Línea Regular`:
 
 | Columna | Campo |
 |---|---|
@@ -113,6 +98,6 @@ Para probar la web desde otro origen, ajusta `ALLOWED_ORIGIN` en `wrangler.toml`
 ## Seguridad
 
 - No incluyas claves privadas ni contraseñas en archivos versionados.
-- Mantén la hoja privada y comparte únicamente con la cuenta de servicio.
-- La API exige `X-App-Key` y limita las solicitudes del navegador al origen indicado en `ALLOWED_ORIGIN`.
-- La clave de acceso de la aplicación se guarda localmente en el navegador. No reutilices una contraseña importante.
+- Mantén la hoja privada y autoriza solo la cuenta de Google que tenga que utilizar la aplicación.
+- El proxy GTFS exige `X-App-Key` y limita las solicitudes del navegador al origen indicado en `ALLOWED_ORIGIN`.
+- La clave del proxy se guarda localmente en el navegador; no reutilices una contraseña importante.
