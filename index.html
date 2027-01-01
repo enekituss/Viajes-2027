@@ -224,7 +224,7 @@ const PASS_HEADERS=["ID","Nombre","Precio","Moneda","Fecha inicio","Fecha fin","
 let trips=[],passes=[],accessToken=null,tokenClient=null,selectedServices=[],selectedRouteStops=[],gtfs=null,gtfsPromise=null,loadError="",editingRow=null;
 let maps={},mapLayers={},countryDataPromise=null,geoCache=new Map();
 const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
-const GEO_STORAGE="viajes_map_enrichment";let lastGeoLookup=0,geoCache=new Map();
+const GEO_STORAGE="viajes_map_enrichment";let lastGeoLookup=0;
 const $safe=(id)=>$(id);
 function toast(m){$("toast").textContent=m;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3600)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
