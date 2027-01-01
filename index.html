@@ -467,9 +467,10 @@ async function enrichLegacyTrips(){
   const needsA=t.originLat===""||t.originLon==="",needsB=t.destinationLat===""||t.destinationLon==="";
   if(needsA){const p=await geocodePlace(t.origin+(t.originCountry?", "+t.originCountry:""));if(p){t.originLat=p.lat;t.originLon=p.lon;if(!t.originCountry)t.originCountry=p.country;changed=true}}
   if(needsB){const p=await geocodePlace(t.destination+(t.destinationCountry?", "+t.destinationCountry:""));if(p){t.destinationLat=p.lat;t.destinationLon=p.lon;if(!t.destinationCountry)t.destinationCountry=p.country;changed=true}}
+  for(const s of (t.stops||[])){if(s.name&&(s.lat===undefined||s.lat==="")){const p=await geocodePlace(s.name+(s.country?", "+s.country:(t.originCountry?", "+t.originCountry:"")));if(p){s.lat=p.lat;s.lon=p.lon;s.country=s.country||p.country;changed=true}}}
   if(t.originLat!==""&&t.originLon!==""&&t.destinationLat!==""&&t.destinationLon!==""&&!t.routeGeometry){const route=await roadRoute({lat:t.originLat,lon:t.originLon},{lat:t.destinationLat,lon:t.destinationLon});if(route){t.routeGeometry=JSON.stringify(route.geometry);if(t.distanceKm==="")t.distanceKm=route.distanceKm;changed=true}}
   if(t.durationMin===""&&t.departure&&t.arrival){const d=timeDiff(t.departure,t.arrival);if(d!==""){t.durationMin=d;changed=true}}
-  if(changed)cache[mapCacheKey(t)]={originLat:t.originLat,originLon:t.originLon,destinationLat:t.destinationLat,destinationLon:t.destinationLon,originCountry:t.originCountry,destinationCountry:t.destinationCountry,routeGeometry:t.routeGeometry,distanceKm:t.distanceKm,durationMin:t.durationMin};
+  if(changed)cache[mapCacheKey(t)]={originLat:t.originLat,originLon:t.originLon,destinationLat:t.destinationLat,destinationLon:t.destinationLon,originCountry:t.originCountry,destinationCountry:t.destinationCountry,routeGeometry:t.routeGeometry,distanceKm:t.distanceKm,durationMin:t.durationMin,stops:t.stops};
  }
  if(changed){localStorage.setItem(GEO_STORAGE,JSON.stringify(cache));renderAll()}
 }
