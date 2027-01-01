@@ -596,7 +596,7 @@ async function findAlsaServices(){
   for(const r of stopRows.rows){const sid=value(r,h,"stop_id"),tid=value(r,h,"trip_id"),seq=Number(value(r,h,"stop_sequence"));if(originIds.has(sid)){if(!ot.has(tid))ot.set(tid,[]);ot.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}if(destinationIds.has(sid)){if(!dt.has(tid))dt.set(tid,[]);dt.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}}
   const requested=timeMinutes(time),candidates=[];
   let commonTripCount=0,orderedTripCount=0,activeTripCount=0;
-  const activeDetails=[];
+  const serviceDetails=[];
   for(const [tid,origins] of ot){
    const trip=data.tripMap.get(tid),destinations=dt.get(tid);
    if(!trip||!destinations)continue;
@@ -605,19 +605,19 @@ async function findAlsaServices(){
    for(const o of origins)for(const d of destinations)if(d.seq>o.seq)pairs.push({o,d});
    if(!pairs.length)continue;
    orderedTripCount++;
-   if(!serviceIsActive(trip.service,date,data.calendar,data.exceptions))continue;
-   activeTripCount++;
+   const isActive=serviceIsActive(trip.service,date,data.calendar,data.exceptions);
+   if(isActive)activeTripCount++;
    for(const pair of pairs){
     const o=pair.o,d=pair.d,dep=o.departure||o.arrival,arr=d.arrival||d.departure,delta=Math.abs(timeMinutes(dep)-requested);
     const route=data.routeMap.get(trip.route)||{},routeLabel=[route.short,route.long].filter(Boolean).join(" ")||trip.route;
     const timeLabel=fmtTime(dep)+"→"+fmtTime(arr);
     const deltaLabel=Number.isFinite(delta)?" (diferencia "+Math.round(delta)+" min)":" (hora no válida)";
-    activeDetails.push(routeLabel+" "+timeLabel+deltaLabel);
-    if(Number.isFinite(delta)&&delta<=720)candidates.push({id:tid,trip,originSeq:o.seq,destSeq:d.seq,departure:dep,arrival:arr,delta});
+    serviceDetails.push(routeLabel+" "+timeLabel+(isActive?" [ACTIVO]":" [INACTIVO]")+deltaLabel);
+    if(isActive&&Number.isFinite(delta)&&delta<=720)candidates.push({id:tid,trip,originSeq:o.seq,destSeq:d.seq,departure:dep,arrival:arr,delta});
    }
   }
-  const detailText=[...new Set(activeDetails)].slice(0,8).join("; ")||"sin horarios válidos";
-  const diagnostic="Diagnóstico GTFS: "+originIds.size+" ID(s) de origen, "+destinationIds.size+" de destino; "+commonTripCount+" servicio(s) pasan por ambas paradas; "+orderedTripCount+" en el orden correcto; "+activeTripCount+" activos en esa fecha. Horarios encontrados: "+detailText+".";
+  const detailText=[...new Set(serviceDetails)].slice(0,12).join("; ")||"sin horarios detectados";
+  const diagnostic="Diagnóstico GTFS: "+originIds.size+" ID(s) de origen, "+destinationIds.size+" de destino; "+commonTripCount+" servicio(s) pasan por ambas paradas; "+orderedTripCount+" en el orden correcto; "+activeTripCount+" activos en esa fecha. Horarios detectados: "+detailText+".";
   if(!candidates.length)throw new Error("No hay conexiones dentro de ±12 horas. "+diagnostic);
   candidates.sort((a,b)=>a.delta-b.delta);const chosen=candidates.slice(0,20),calls=new Map(chosen.map(c=>[c.id,[]]));
   for(const r of rowsWithHeader(data.stopTimesText).rows){const tid=value(r,h,"trip_id");if(calls.has(tid))calls.get(tid).push({seq:Number(value(r,h,"stop_sequence")),stopId:value(r,h,"stop_id"),arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}
