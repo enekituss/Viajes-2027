@@ -122,7 +122,7 @@ async function latestGtfsZip(request, env, ctx, origin) {
   });
   if (!page.ok) throw new Error("No se ha podido consultar la ficha de ALSA en Mobility Database.");
   const html = await page.text();
-  const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\\s<>]+?\.zip/g)];
+  const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\s<>]+?\.zip/g)];
   if (!matches.length) throw new Error("No se ha localizado el enlace de descarga más reciente del GTFS de ALSA.");
   const downloadUrl = matches[0][0].replace(/&amp;/g, "&");
   const zip = await fetch(downloadUrl);
