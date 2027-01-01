@@ -233,8 +233,9 @@ async function loadGtfs(){
   const base=getApiBase();if(!base)throw new Error("Configura primero el servidor en Ajustes.");
   const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");
   const zip=await JSZip.loadAsync(await res.arrayBuffer());
-  async function file(name){const key=Object.keys(zip.files).find(k=>k===name||k.endsWith("/"+name));if(!key)throw new Error("El GTFS no contiene "+name+".");return zip.file(key).async("string")}
-  const [stopsText,routesText,tripsText,calendarText,exceptionsText,stopTimesText]=await Promise.all(["stops.txt","routes.txt","trips.txt","calendar.txt","calendar_dates.txt","stop_times.txt"].map(file));
+  async function file(name,optional){const key=Object.keys(zip.files).find(k=>k===name||k.endsWith("/"+name));if(!key){if(optional)return "";throw new Error("El GTFS no contiene "+name+".")}return zip.file(key).async("string")}
+  const [stopsText,routesText,tripsText,calendarText,exceptionsText,stopTimesText]=await Promise.all([file("stops.txt"),file("routes.txt"),file("trips.txt"),file("calendar.txt",true),file("calendar_dates.txt",true),file("stop_times.txt")]);
+  if(!calendarText&&!exceptionsText)throw new Error("El GTFS no contiene un calendario de servicios válido.");
   const stopRows=rowsWithHeader(stopsText),stopMap=new Map(),stopList=[];
   for(const r of stopRows.rows){const s={id:value(r,stopRows.headers,"stop_id"),name:value(r,stopRows.headers,"stop_name"),desc:value(r,stopRows.headers,"stop_desc"),lat:value(r,stopRows.headers,"stop_lat"),lon:value(r,stopRows.headers,"stop_lon")};if(s.id&&s.name){stopMap.set(s.id,s);stopList.push(s)}}
   const routeRows=rowsWithHeader(routesText),routeMap=new Map();for(const r of routeRows.rows){const id=value(r,routeRows.headers,"route_id");if(id)routeMap.set(id,{short:value(r,routeRows.headers,"route_short_name"),long:value(r,routeRows.headers,"route_long_name"),color:value(r,routeRows.headers,"route_color")})}
