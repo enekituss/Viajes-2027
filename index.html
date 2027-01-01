@@ -284,7 +284,7 @@ async function findAlsaServices(){
   for(const r of second.rows){const tid=value(r,second.headers,"trip_id");if(!calls.has(tid))continue;const seq=Number(value(r,second.headers,"stop_sequence"));if(seq<0)continue;calls.get(tid).push({seq,stopId:value(r,second.headers,"stop_id"),arrival:value(r,second.headers,"arrival_time"),departure:value(r,second.headers,"departure_time")})}
   selectedServices=chosen.map(c=>{
    const route=data.routeMap.get(c.trip.route)||{},all=(calls.get(c.id)||[]).filter(s=>s.seq>=c.originSeq&&s.seq<=c.destSeq).sort((a,b)=>a.seq-b.seq);
-   const stops=all.map(s=>({name:data.stopMap.get(s.stopId)?.name||s.stopId,arrival:s.arrival,departure:s.departure}));
+   const stops=all.map(s=>({id:s.stopId,name:data.stopMap.get(s.stopId)?.name||s.stopId,arrival:s.arrival,departure:s.departure}));
    const line=[route.short,route.long].filter(Boolean).join(" · ")||c.trip.route;
    return {...c,line,headsign:c.trip.headsign,stops};
   });
@@ -299,7 +299,7 @@ function renderServiceResults(){
 }
 function chooseService(i){
  const s=selectedServices[i];if(!s)return;
- $("operator").value="ALSA";$("origin").value=s.stops[0]?.name+" ["+findStopId(s.stops[0]?.name)+"]";$("destination").value=s.stops[s.stops.length-1]?.name+" ["+findStopId(s.stops[s.stops.length-1]?.name)+"]";
+ $("operator").value="ALSA";$("origin").value=s.stops[0]?.name+" ["+s.stops[0]?.id+"]";$("destination").value=s.stops[s.stops.length-1]?.name+" ["+s.stops[s.stops.length-1]?.id+"]";
  $("departure").value=fmtTime(s.departure);
  const stopLines=s.stops.map(x=>x.name+" ("+(x.departure||x.arrival?fmtTime(x.departure||x.arrival):"hora no indicada")+")");
  const routeText="Servicio ALSA · "+s.line+(s.headsign?" · "+s.headsign:"")+"\nHorario GTFS: "+fmtTime(s.departure)+" – "+fmtTime(s.arrival)+"\nParadas del recorrido ("+s.stops.length+"):\n"+stopLines.join("\n");
