@@ -1,10 +1,10 @@
-name: Validate Viajes web and Worker
+name: Validate Viajes manual app
 
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, redisen-gtfs-alsa-2027]
+    branches: [main]
 
 jobs:
   syntax:
@@ -14,8 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check Cloudflare Worker syntax
-        run: node --check worker/src/index.js
       - name: Extract and check application JavaScript
         run: |
           node <<'NODE'
