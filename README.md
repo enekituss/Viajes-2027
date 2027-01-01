@@ -1,99 +1,118 @@
-# Mis viajes · 2027
+# Viajes · 2027
 
-Aplicación web para registrar trayectos y mantenerlos sincronizados directamente con tu hoja de cálculo de Google.
+Panel personal para registrar viajes en transporte público, consultar estadísticas y completar recorridos de ALSA con sus horarios GTFS.
 
-## Cómo funciona
+## Estructura
 
-- La web se publica como sitio estático con GitHub Pages.
-- El navegador se conecta a Google Sheets mediante Google Identity Services y la API de Google Sheets.
-- No hay una base de datos intermedia: altas, ediciones y eliminaciones se escriben directamente en la hoja.
-- La web no guarda el token de Google en el repositorio ni en el almacenamiento local.
+- `index.html`: aplicación web responsive.
+- `worker/src/index.js`: API privada en Cloudflare Workers.
+- `worker/wrangler.toml`: configuración de despliegue.
+- `worker/package.json`: comandos y dependencia de Wrangler.
 
-## Configuración inicial
+La hoja de cálculo sigue usando la pestaña **Línea Regular** y sus nueve columnas originales (A:I). El itinerario de paradas recuperado del GTFS se añade al campo **Notas**, sin modificar la estructura de tu hoja.
 
-### 1. Activar Google Sheets API
+## 1. Conexión persistente con Google Sheets
+
+La web ya no utiliza el inicio de sesión OAuth del navegador. La conexión se realiza desde Cloudflare Workers mediante una cuenta de servicio de Google. Así, Google no te pedirá autorizar la aplicación cada vez que abras la web.
+
+### Crear una cuenta de servicio
 
 1. Abre [Google Cloud Console](https://console.cloud.google.com/).
-2. Crea un proyecto o selecciona uno.
-3. En «APIs y servicios», busca «Google Sheets API» y pulsa «Habilitar».
+2. Selecciona o crea un proyecto y habilita **Google Sheets API**.
+3. En **IAM y administración → Cuentas de servicio**, crea una cuenta de servicio.
+4. Genera una clave JSON y descárgala.
+5. Abre el JSON y localiza `client_email` y `private_key`.
+6. Comparte tu hoja de cálculo con el valor de `client_email`, dándole permiso de **Editor**.
 
-### 2. Crear un ID de cliente OAuth
+No compartas la hoja como pública. La cuenta de servicio solo necesita acceso a esa hoja.
 
-1. En Google Cloud Console, configura Google Auth Platform / pantalla de consentimiento.
-2. Para uso personal, deja la aplicación en modo de prueba y añade como usuario de prueba la cuenta de Google que tiene acceso a tu hoja.
-3. En «Clientes», crea un cliente OAuth de tipo «Aplicación web».
-4. En «Orígenes autorizados de JavaScript», añade exactamente:
+### Desplegar la API
 
-   `https://enekituss.github.io`
+Instala Node.js y Wrangler. Después, desde la carpeta `worker`:
 
-5. Copia el ID de cliente que termina en `.apps.googleusercontent.com`.
+```bash
+npm install
+npx wrangler login
+npx wrangler secret put GOOGLE_SA_EMAIL
+npx wrangler secret put GOOGLE_SA_PRIVATE_KEY
+npx wrangler secret put APP_ACCESS_KEY
+npm run deploy
+```
 
-No crees ni pegues un «Client Secret». Esta web utiliza el flujo de token para aplicaciones ejecutadas en el navegador; el ID de cliente no es una contraseña.
+Al introducir los secretos:
+- `GOOGLE_SA_EMAIL`: el valor `client_email` del JSON.
+- `GOOGLE_SA_PRIVATE_KEY`: el valor completo de `private_key`, incluidos `BEGIN PRIVATE KEY` y `END PRIVATE KEY`.
+- `APP_ACCESS_KEY`: crea una contraseña larga y aleatoria. La utilizarás una vez en los ajustes de la web.
 
-### 3. Pegar el ID de cliente en la web
+**No subas el JSON ni la clave privada a GitHub.** Los secretos se guardan en Cloudflare. El ID de la hoja y el origen permitido ya están configurados en `wrangler.toml`.
 
-1. Abre `index.html` en GitHub.
-2. Pulsa el lápiz para editarlo.
-3. Busca esta línea cerca del comienzo del código JavaScript:
+Cuando Wrangler termine, te mostrará una URL parecida a:
 
-   `const CLIENT_ID = "PEGA_AQUI_TU_CLIENT_ID.apps.googleusercontent.com";`
+`https://viajes-2027-api.TU-CUENTA.workers.dev`
 
-4. Sustituye el texto de ejemplo por el ID de cliente que has creado.
-5. Guarda el cambio con «Commit changes».
-
-El identificador de la hoja de cálculo ya está configurado en la aplicación.
-
-### 4. Publicar con GitHub Pages
-
-1. En el repositorio, abre **Settings → Pages**.
-2. En «Build and deployment», selecciona **Deploy from a branch**.
-3. Selecciona la rama `main` y la carpeta `/ (root)`.
-4. Pulsa **Save**.
-
-La dirección de la web será:
-
-**https://enekituss.github.io/Viajes-2027/**
-
-La primera publicación puede tardar un poco en estar disponible.
-
-### 5. Conectar la hoja
+### Conectar la web
 
 1. Abre la web publicada.
-2. Pulsa «Conectar Google».
-3. Inicia sesión con la cuenta que tiene permiso para editar la hoja.
-4. Acepta el permiso de lectura y escritura de Google Sheets.
+2. Entra en **Ajustes**.
+3. En URL del servidor, introduce la URL anterior añadiendo `/api` al final.
+4. Introduce el mismo valor que has guardado como `APP_ACCESS_KEY`.
+5. Pulsa **Guardar conexión**.
 
-## Estructura de la hoja
+La URL y la clave de acceso se guardan en el almacenamiento local de ese navegador. No se guardan en el repositorio. La clave no es una credencial de Google: protege el acceso a tu API. Al borrar los datos del navegador tendrás que introducirla otra vez, pero no tendrás que volver a autorizar Google.
 
-La aplicación utiliza específicamente la pestaña **Línea Regular** y respeta el orden fijo de sus nueve columnas:
+### Acceso provisional antes de desplegar Cloudflare
 
-| Columna | Campo | Uso |
-|---|---|---|
-| A | Número del viaje | Se conserva al editar; al añadir un viaje se asigna el siguiente número disponible. |
-| B | Fecha | Fecha del trayecto. |
-| C | Operador | Empresa de transporte. |
-| D | Origen | Ciudad o estación de salida. |
-| E | Destino | Ciudad o estación de llegada. |
-| F | Vehículo | Modelo o tipo de vehículo. |
-| G | Calca / Matrícula | Identificador del vehículo. |
-| H | Precio | Precio del billete en euros. |
-| I | Notas | Observaciones del trayecto. |
+La interfaz incluye en Ajustes el botón **Conectar Google provisionalmente**. Sirve para seguir leyendo y modificando la hoja directamente desde el navegador mientras preparas el Worker. Este modo sí requiere renovar la autorización de Google al comenzar una nueva sesión. La conexión permanente y la consulta del GTFS pasan a funcionar al configurar el Worker.
 
-La primera fila se considera la fila de encabezados y los registros comienzan en la fila 2. La aplicación no crea encabezados, no reordena columnas y no escribe en ninguna otra pestaña. Los campos obligatorios del formulario son fecha, operador, origen y destino.
+## 2. Consulta de servicios y paradas ALSA
 
-## Funciones
+La API consulta la ficha de ALSA en [Mobility Database](https://mobilitydatabase.org/feeds/gtfs/mdb-2825), que recoge el feed oficial publicado desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/ConjuntoDato/Detail/932).
 
-- Registrar viajes.
-- Consultar el historial.
-- Buscar por operador, ciudad o vehículo.
-- Filtrar por operador.
-- Editar o eliminar registros.
-- Consultar número de viajes, gasto acumulado y operadores.
+Al pulsar **Buscar servicio y paradas ALSA**, la web:
 
-## Privacidad y permisos
+1. Descarga el GTFS más reciente disponible a través del Worker.
+2. Permite seleccionar las paradas de origen y destino, fecha y hora aproximada.
+3. Busca viajes programados que incluyan ambas paradas en ese orden y estén activos en la fecha elegida.
+4. Muestra los servicios más próximos a la hora indicada.
+5. Al seleccionar uno, rellena el operador como **ALSA** y añade a Notas la línea, los horarios y todas las paradas del tramo.
 
-El repositorio contiene el código de la web y es público. **El contenido de la hoja no se publica en GitHub Pages.** Los datos se solicitan directamente a Google después de iniciar sesión, y Google solo permite operar con las hojas a las que esa cuenta ya tiene acceso.
+El buscador admite una diferencia máxima de tres horas entre la hora indicada y la salida programada. Puedes cambiar la hora y repetir la búsqueda.
 
-No compartas la hoja como pública para hacer funcionar la aplicación. Mantén activados los permisos habituales de tu Google Drive y utiliza el inicio de sesión con la cuenta autorizada.
+El GTFS contiene **horarios programados**, no posiciones GPS ni confirmación de que el servicio real haya efectuado cada parada. Conviene comprobar que el servicio seleccionado coincide con el viaje realizado. La primera descarga y lectura del ZIP puede tardar algo más porque el feed comprimido se procesa en el navegador.
 
-El permiso OAuth solicitado es `https://www.googleapis.com/auth/spreadsheets`, necesario para leer y escribir los registros. Puedes revocar el acceso desde la configuración de seguridad de tu cuenta de Google.
+El Worker mantiene la descarga en caché durante seis horas. Al caducar, consulta la ficha de Mobility Database y obtiene el archivo más reciente.
+
+## 3. Datos de Google Sheets
+
+Se usa la pestaña `Línea Regular` y el esquema original:
+
+| Columna | Campo |
+|---|---|
+| A | Número del viaje |
+| B | Fecha |
+| C | Operador |
+| D | Origen |
+| E | Destino |
+| F | Vehículo |
+| G | Calca / matrícula |
+| H | Precio |
+| I | Notas |
+
+Los viajes se leen, añaden, editan y eliminan directamente en esa pestaña. Las empresas de ALSA se agrupan como **ALSA** en las estadísticas.
+
+## Desarrollo local
+
+```bash
+cd worker
+npm install
+npm run dev
+```
+
+Para probar la web desde otro origen, ajusta `ALLOWED_ORIGIN` en `wrangler.toml` al origen exacto desde el que la abras.
+
+## Seguridad
+
+- No incluyas claves privadas ni contraseñas en archivos versionados.
+- Mantén la hoja privada y comparte únicamente con la cuenta de servicio.
+- La API exige `X-App-Key` y limita las solicitudes del navegador al origen indicado en `ALLOWED_ORIGIN`.
+- La clave de acceso de la aplicación se guarda localmente en el navegador. No reutilices una contraseña importante.
