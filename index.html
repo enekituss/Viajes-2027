@@ -17,6 +17,140 @@
 @media(max-width:760px){.app{display:block;padding-bottom:70px}.sidebar{position:fixed;z-index:10;bottom:0;top:auto;height:64px;width:100%;padding:7px 10px;background:#0e1a2b;border-right:0;border-top:1px solid #2a405a}.brand,.navlabel,.sidebottom,.sidefoot{display:none}.nav{grid-template-columns:repeat(4,1fr);gap:5px}.nav button{justify-content:center;flex-direction:column;gap:2px;padding:5px 2px;font-size:9px}.navicon{font-size:16px;line-height:1.2}.main{padding:19px 14px 30px}.topbar{margin-bottom:24px}.profile span:last-child{display:none}.dashboard-grid{grid-template-columns:1fr}.settings-grid,.analytics-grid{grid-template-columns:1fr}.hero{align-items:flex-start}.year-chip{display:none}.route-tools{grid-template-columns:1fr 1fr}.route-tools .field:last-child{grid-column:1/-1}.stats{gap:9px}.stat{padding:14px}.statvalue{font-size:25px}.panel{padding:16px}.quickform{grid-template-columns:1fr}.field.full{grid-column:auto}.foot{gap:10px;flex-direction:column}.section-title{font-size:23px}}
 @media(max-width:390px){.stats{grid-template-columns:1fr 1fr}.connection{font-size:0;padding:9px}.connection .dot{margin:0}.gtfsbar{align-items:flex-start}.gtfsbadge{font-size:8px}}
 </style>
+<style id="viaduct-inspired-theme">
+:root{
+ color-scheme:light;
+ --bg:#f7f4ee;--sidebar:#fbf9f5;--panel:#fffdfa;--panel2:#f4f0e9;
+ --line:#e6dfd5;--muted:#77736d;--text:#2c2a27;
+ --lime:#176149;--cyan:#9bbfae;--orange:#b88953;--red:#9a4146;
+ --r:16px;--shadow:0 6px 24px rgba(49,39,26,.055)
+}
+html,body{background:var(--bg);color:var(--text)}
+body{background:linear-gradient(180deg,#fbf8f3 0,#f6f2ec 60%,#f7f4ee 100%);font-family:Inter,"DM Sans",system-ui,sans-serif}
+.app{display:block;min-height:100vh}
+.sidebar{position:sticky;z-index:15;top:0;width:100%;height:auto;min-height:68px;padding:12px clamp(18px,4vw,58px);background:rgba(251,249,245,.96);backdrop-filter:blur(14px);border:0;border-bottom:1px solid var(--line);display:flex;flex-direction:row;align-items:center;gap:26px;box-shadow:0 3px 14px rgba(49,39,26,.035)}
+.brand{padding:0;gap:10px;flex-shrink:0}
+.brandmark{width:37px;height:37px;border-radius:11px;background:#1a6049;color:#fff;box-shadow:none;font-size:21px}
+.brandname{color:#302a27;font-size:18px;letter-spacing:-.055em}
+.brandname small{color:#898078;font-size:8px;letter-spacing:.17em}
+.navlabel,.sidebottom,.sidefoot{display:none!important}
+.nav{display:flex;align-items:center;gap:5px;margin-left:auto}
+.nav button{display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid transparent;border-radius:9px;background:transparent;color:#655f59;font-size:12px;font-weight:650;white-space:nowrap}
+.nav button:hover{background:#f0ece5;color:#2d2925}
+.nav button.active{background:#e8f0ea;border-color:#d6e5d9;color:#175b43}
+.navicon{font-size:13px;width:auto;opacity:.8}
+.main{max-width:1510px;padding:26px clamp(16px,3.8vw,54px) 48px}
+.topbar{margin-bottom:24px;padding-bottom:15px;border-bottom:1px solid #e8e1d8}
+.crumb{color:#8a8177;font-size:10px;letter-spacing:.14em}
+.topright{gap:10px}
+.connection{background:#fffdfa;border-color:#e5ded4;color:#706b64}
+.connection.ok{background:#edf5ee;border-color:#d2e4d4;color:#245d43}
+.connection.bad .dot{background:#b88a55}
+.profile{color:#49433e}
+.avatar{background:#e5ebe4;border:1px solid #cfdbd0;color:#245d43}
+.btn{background:#fffdfa;border-color:#ddd5ca;color:#4b4640;border-radius:9px;padding:10px 14px;box-shadow:0 1px 2px #30201008}
+.btn:hover{border-color:#9cafa2;background:#f7faf6}
+.btn.primary{background:#176149;border-color:#176149;color:#fff;box-shadow:0 3px 8px #17614920}
+.btn.primary:hover{background:#124d3b;border-color:#124d3b}
+.btn.ghost{background:transparent}
+.btn.danger{color:#93464a;border-color:#e2c9c8}
+.hero{position:relative;overflow:hidden;align-items:center;min-height:185px;padding:30px 34px;margin-bottom:19px;border:1px solid #315947;border-radius:18px;background:radial-gradient(ellipse at 82% 18%,#73927b50 0,transparent 35%),linear-gradient(112deg,#244b3b 0%,#1d4939 50%,#423235 100%);box-shadow:0 12px 30px rgba(34,58,43,.12)}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background:repeating-linear-gradient(130deg,transparent 0 34px,rgba(255,255,255,.07) 35px 36px)}
+.hero>div{position:relative;z-index:1}
+.hero .eyebrow{color:#c5ddca}
+.hero h1{color:#fff;font-size:clamp(29px,3.6vw,43px);letter-spacing:-.06em;margin:8px 0}
+.hero h1 span{color:#c4dfc9}
+.hero p{color:#e0e9df;max-width:610px}
+.year-chip{position:relative;z-index:1;min-width:112px;background:#ffffff13;border:1px solid #ffffff3b;border-radius:13px}
+.year-chip strong{color:#fff}
+.year-chip span{color:#d7e3d8}
+.stats{gap:13px;margin-bottom:19px}
+.stat{background:#fffdfa;border:1px solid #e8e1d8;border-radius:14px;padding:17px 19px;box-shadow:var(--shadow)}
+.stat:after{background:#1761490b}
+.statlabel{color:#888178;letter-spacing:.13em}
+.statvalue{color:#292824;font-size:29px}
+.statfoot{color:#928b81}
+.staticon{color:#176149;opacity:.36}
+.dashboard-grid{gap:16px;grid-template-columns:minmax(0,1.12fr) minmax(310px,.88fr)}
+.panel{background:#fffdfa;border:1px solid #e8e1d8;border-radius:15px;padding:20px;box-shadow:var(--shadow)}
+.paneltitle{color:#302d28;font-size:16px}
+.panelsub{color:#8a837a}
+.eyebrow{color:#287255}
+.gtfsbar{background:#eff5ef;border-color:#d5e5d7}
+.gtfsbar b{color:#285d43}
+.gtfsbar small{color:#748b78}
+.gtfsbadge{color:#226346;border-color:#bfd2c1;background:#f5faf5}
+.field label,.field>span{color:#625c55}
+.field input,.field select,.field textarea,.searchbox,.toolbar select{background:#fff;color:#302d29;border-color:#ded7cd;border-radius:9px}
+.field input::placeholder,.field textarea::placeholder,.searchbox::placeholder{color:#aaa197}
+.field input:focus,.field select:focus,.field textarea:focus,.searchbox:focus{border-color:#5b9275;box-shadow:0 0 0 3px #17614912}
+.formhint{color:#8c857c}
+.recent{border-color:#eee8df}
+.dateblock{background:#f1f3ed;border-color:#e0e8dc}
+.dateblock b{color:#245e45}
+.dateblock small,.recentmeta{color:#8b847b}
+.recentroute{color:#302d29}
+.recentprice{color:#35664c}
+.linkbutton{color:#176149}
+.section-title{color:#2c2925}
+.section-lead{color:#817a71}
+.toolbar select{color:#514b45}
+.tablewrap{border-color:#e7e0d7}
+th{background:#f0ece5;color:#766f65}
+td{color:#4b4640;border-color:#eee8df}
+tbody tr:hover{background:#f8f6f1}
+.operatorpill{background:#edf3ed;border-color:#d6e4d6;color:#35644a}
+.rowactions button{color:#857d73}
+.rowactions button:hover{color:#176149}
+.bartrack{background:#eeeae3}
+.barfill{background:linear-gradient(90deg,#39785a,#176149)}
+.barlabel{color:#625c55}
+.barvalue{color:#746e65}
+.settingrow{border-color:#eee8df}
+.settingrow b{color:#39352f}
+.settingrow p{color:#817a71}
+.notice{background:#fbf4e9;border-color:#ead9ba;color:#806a49}
+.notice strong{color:#72562f}
+.gtfsnote{color:#557b5d}
+.state,.empty{color:#8a837b}
+.empty strong{color:#38342f}
+.foot{border-color:#e6dfd5;color:#938b80}
+.toast{background:#314b3e;border-color:#52745f;color:#fff}
+@media(max-width:900px){
+ .sidebar{gap:15px;padding:10px 16px}
+ .brandname small{display:none}
+ .nav button{padding:8px 9px}
+ .main{padding:20px 16px 38px}
+ .dashboard-grid{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+ .sidebar{position:sticky;top:0;height:auto;min-height:62px;padding:8px 10px;display:flex;flex-direction:column;align-items:stretch;gap:7px}
+ .brand{display:none}
+ .nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0}
+ .nav button{justify-content:center;flex-direction:row;gap:5px;padding:8px 3px;font-size:10px}
+ .navicon{font-size:12px}
+ .main{padding:15px 12px 30px}
+ .topbar{margin-bottom:17px;gap:8px}
+ .crumb{font-size:8px}
+ .topright{gap:6px}
+ .profile{display:none}
+ .hero{min-height:0;padding:24px 20px;border-radius:14px}
+ .hero h1{font-size:29px}
+ .hero p{font-size:12px}
+ .stats{gap:8px}
+ .stat{padding:13px}
+ .statvalue{font-size:24px}
+ .panel{padding:15px}
+ .dashboard-grid{grid-template-columns:1fr}
+ .settings-grid,.analytics-grid{grid-template-columns:1fr}
+}
+@media(max-width:390px){
+ .connection{font-size:0;padding:8px}
+ .connection .dot{margin:0}
+ .topright .btn{font-size:9px;padding:8px 9px}
+ .hero h1{font-size:25px}
+}
+</style>
 </head>
 <body>
 <div class="app">
