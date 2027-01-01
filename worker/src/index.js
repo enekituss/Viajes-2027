@@ -115,7 +115,7 @@ async function latestGtfsZip(request, env, ctx, origin) {
     });
     if (page.ok) {
       const html = await page.text();
-      const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\\s<>]+?\.zip/g)];
+      const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\s<>]+?\.zip/g)];
       for (const match of matches) {
         const url = match[0].replace(/&amp;/g, "&");
         if (!urls.includes(url)) urls.push(url);
