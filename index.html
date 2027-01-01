@@ -283,7 +283,7 @@ async function applyTripSheetFormatting(sheetId){
  const sheet=(meta.sheets||[]).find(x=>x.properties?.sheetId===sheetId);
  const band=(sheet?.bandedRanges||[]).find(x=>{
   const r=x.range||{};
-  return r.sheetId===sheetId&&(r.startRowIndex||0)===1&&(r.startColumnIndex||0)===0&&r.endColumnIndex===32&&r.endRowIndex===undefined;
+  return r.sheetId===sheetId&&(r.startRowIndex||0)===1&&(r.startColumnIndex||0)===0&&r.endColumnIndex===32;
  });
  const bandRequest=band?.bandedRangeId
   ?{updateBanding:{bandedRange:{bandedRangeId:band.bandedRangeId,rowProperties:{firstBandColor:{red:0.94,green:0.94,blue:0.94},secondBandColor:{red:1,green:1,blue:1}}},fields:"rowProperties.firstBandColor,rowProperties.secondBandColor"}}
