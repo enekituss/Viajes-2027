@@ -259,11 +259,13 @@ async function sheetsCall(path,init){
  if(!res.ok){if(res.status===401){accessToken=null;setConnection("","Revalidando acceso de Google…");if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")requestGoogleToken("",true);}throw new Error(data.error?.message||"Google Sheets respondió con HTTP "+res.status)}
  return data;
 }
-async function sheetMetadata(){const d=await sheetsCall("?fields=sheets.properties");return d.sheets||[]}
+async function sheetMetadata(){const d=await sheetsCall("?fields=sheets.properties(sheetId,title,gridProperties(columnCount))");return d.sheets||[]}
 async function ensureSheet(title){
  let sheets=await sheetMetadata(),found=sheets.find(x=>x.properties?.title===title);
  if(!found){await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{addSheet:{properties:{title}}}]})});sheets=await sheetMetadata();found=sheets.find(x=>x.properties?.title===title)}
  if(!found)throw new Error("No se ha podido crear la pestaña "+title+".");
+ const count=found.properties.gridProperties?.columnCount||26,needed=title==="Línea Regular"?TRIP_HEADERS.length:PASS_HEADERS.length;
+ if(count<needed)await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{appendDimension:{sheetId:found.properties.sheetId,dimension:"COLUMNS",length:needed-count}}]})});
  return found.properties.sheetId;
 }
 async function readRange(title,range){
