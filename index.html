@@ -484,7 +484,7 @@ async function renderMap(key,mode){
 }
 function mapCacheKey(t){return [dateInput(t.date),norm(t.origin),norm(t.destination),norm([t.calca,t.registration,t.legacyFleet].filter(Boolean).join("|"))].join("|")}
 function readMapCache(){return safeJson(localStorage.getItem(GEO_STORAGE),{})}
-function applyMapCache(){const cache=readMapCache();trips.forEach(t=>{const x=cache[mapCacheKey(t)];if(x)Object.assign(t,x)})}
+function applyMapCache(){const cache=readMapCache();trips.forEach(t=>{const x=cache[mapCacheKey(t)];if(x){const {distanceKm:ignoredDistance,...mapData}=x;Object.assign(t,mapData)}})}
 async function geocodePlace(place){
  const k=norm(place);if(geoCache.has(k))return geoCache.get(k);
  const cache=readMapCache();if(cache["place:"+k]){geoCache.set(k,cache["place:"+k]);return cache["place:"+k]}
@@ -502,7 +502,7 @@ async function enrichLegacyTrips(){
   for(const s of (t.stops||[])){if(s.name&&(s.lat===undefined||s.lat==="")){const p=await geocodePlace(s.name+(s.country?", "+s.country:(t.originCountry?", "+t.originCountry:"")));if(p){s.lat=p.lat;s.lon=p.lon;s.country=s.country||p.country;changed=true}}}
   if(t.originLat!==""&&t.originLon!==""&&t.destinationLat!==""&&t.destinationLon!==""&&!t.routeGeometry){const route=await roadRoute({lat:t.originLat,lon:t.originLon},{lat:t.destinationLat,lon:t.destinationLon});if(route){t.routeGeometry=JSON.stringify(route.geometry);changed=true}}
   if(t.durationMin===""&&t.departure&&t.arrival){const d=timeDiff(t.departure,t.arrival);if(d!==""){t.durationMin=d;changed=true}}
-  if(changed)cache[mapCacheKey(t)]={originLat:t.originLat,originLon:t.originLon,destinationLat:t.destinationLat,destinationLon:t.destinationLon,originCountry:t.originCountry,destinationCountry:t.destinationCountry,routeGeometry:t.routeGeometry,distanceKm:t.distanceKm,durationMin:t.durationMin,stops:t.stops};
+  if(changed)cache[mapCacheKey(t)]={originLat:t.originLat,originLon:t.originLon,destinationLat:t.destinationLat,destinationLon:t.destinationLon,originCountry:t.originCountry,destinationCountry:t.destinationCountry,routeGeometry:t.routeGeometry,durationMin:t.durationMin,stops:t.stops};
  }
  if(changed){localStorage.setItem(GEO_STORAGE,JSON.stringify(cache));renderAll()}
 }
@@ -533,7 +533,7 @@ function parseTicketPrice(value){
 }
 function formValues(){
  const row=Number($("edit-row").value),old=row?trips.find(t=>t.row===row):null;
- const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:canonicalOperator($("operator").value),operatorNumber:$("operator-number").value.trim(),calca:$("calca").value.trim(),registration:$("registration").value.trim(),legacyFleet:old?.legacyFleet||"",vehicle:$("vehicle").value.trim(),price:parseTicketPrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:timeDiff($("departure-plan").value||$("departure").value,$("arrival-plan").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
+ const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:$("operator").value.trim(),operatorNumber:$("operator-number").value.trim(),calca:$("calca").value.trim(),registration:$("registration").value.trim(),legacyFleet:old?.legacyFleet||"",vehicle:$("vehicle").value.trim(),price:parseTicketPrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:timeDiff($("departure-plan").value||$("departure").value,$("arrival-plan").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
  if(!d.calca&&!d.registration)throw new Error("Introduce al menos una identificación del autobús: calca o matrícula.");
  if(d.price!==""&&d.price<0||d.cost!==""&&d.cost<0)throw new Error("Los importes no pueden ser negativos.");
  if(d.cost===""&&!d.passName&&d.price!=="")d.cost=d.price;
