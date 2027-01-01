@@ -200,6 +200,7 @@
     <label class="field"><span>Moneda</span><select id="pass-currency"><option value="EUR">Euro (€)</option><option value="GBP">Libra (£)</option><option value="CHF">Franco suizo (CHF)</option></select></label>
     <label class="field"><span>Fecha de compra / inicio</span><input id="pass-start" type="date"></label>
     <label class="field"><span>Fecha de caducidad</span><input id="pass-end" type="date"></label>
+    <label class="field"><span>Duración (días)</span><input id="pass-days" type="number" min="1" step="1" placeholder="Ej. 30"></label>
     <label class="field full"><span>Notas</span><input id="pass-notes" placeholder="Condiciones, número de viajes, descuentos..."></label>
     <div class="field full"><button class="btn primary" type="submit">＋ Guardar abono</button></div>
    </form>
@@ -385,7 +386,7 @@ function renderVehicles(){
  $("vehicle-tbody").innerHTML=rows.map(x=>'<tr><td>'+esc(x.fleet)+'</td><td>'+esc(x.model||"—")+'</td><td>'+esc(x.operator||"—")+'</td><td>'+x.trips+'</td><td>'+x.distance.toFixed(1)+' km</td></tr>').join("");
 }
 function renderPasses(){
- $("pass-list").innerHTML=passes.length?passes.map(p=>'<div class="pass-item"><div><b>'+esc(p.name)+'</b><small>'+esc(p.operator||"Sin operador")+' · '+esc(showDate(p.start)||"Fecha no indicada")+' · '+money(p.price,p.currency)+'</small></div><button type="button" data-delete-pass="'+p.row+'">Eliminar</button></div>').join(""):'<div class="empty">Todavía no hay abonos registrados.</div>';
+ $("pass-list").innerHTML=passes.length?passes.map(p=>'<div class="pass-item"><div><b>'+esc(p.name)+'</b><small>'+esc(p.operator||"Sin operador")+' · '+esc(showDate(p.start)||"Fecha no indicada")+' · '+(p.days?esc(p.days)+" días · ":"")+money(p.price,p.currency)+'</small></div><button type="button" data-delete-pass="'+p.row+'">Eliminar</button></div>').join(""):'<div class="empty">Todavía no hay abonos registrados.</div>';
 }
 function renderAll(){
  stats();renderTable();renderTripStats();renderStations();renderOperators();renderExpenses();renderVehicles();renderPasses();
@@ -497,6 +498,7 @@ function formValues(){
  const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:canonicalOperator($("operator").value),operatorNumber:$("operator-number").value.trim(),fleet:$("fleet").value.trim(),vehicle:$("vehicle").value.trim(),price:parsePrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:$("duration").value===""?"":number($("duration").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
  if(!d.fleet)throw new Error("La calca o matrícula del autobús es obligatoria.");
  if(d.price!==""&&d.price<0||d.cost!==""&&d.cost<0)throw new Error("Los importes no pueden ser negativos.");
+ if(d.cost===""&&!d.passName&&d.price!=="")d.cost=d.price;
  return d;
 }
 function tripValues(d,tripNo){
@@ -526,7 +528,7 @@ async function deleteTrip(row){
 async function savePass(e){
  e.preventDefault();if(!accessToken){toast("Conecta Google para guardar abonos.");return}
  const name=$("pass-name").value.trim(),price=parsePrice($("pass-price").value);if(!name||price===""){toast("Completa el nombre y el precio del abono.");return}
- try{const start=$("pass-start").value,end=$("pass-end").value,days=start&&end?Math.max(0,Math.round((new Date(end)-new Date(start))/86400000)+1):"";await api("/passes",{method:"POST",body:JSON.stringify({values:[name,price,$("pass-currency").value,start,end,days,$("pass-operator").value.trim(),$("pass-notes").value.trim()]})});$("pass-form").reset();$("pass-currency").value="EUR";toast("Abono guardado.");await loadAll()}catch(e){toast(e.message)}
+ try{const start=$("pass-start").value,end=$("pass-end").value,days=number($("pass-days").value)|| (start&&end?Math.max(0,Math.round((new Date(end)-new Date(start))/86400000)+1):"");await api("/passes",{method:"POST",body:JSON.stringify({values:[name,price,$("pass-currency").value,start,end,days,$("pass-operator").value.trim(),$("pass-notes").value.trim()]})});$("pass-form").reset();$("pass-currency").value="EUR";toast("Abono guardado.");await loadAll()}catch(e){toast(e.message)}
 }
 async function deletePass(row){const p=passes.find(x=>x.row===row);if(!p||!confirm("¿Eliminar el abono "+p.name+"?"))return;try{await api("/passes/"+row,{method:"DELETE"});await loadAll();toast("Abono eliminado.")}catch(e){toast(e.message)}}
 function* csvRows(text){let row=[],field="",quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"')quoted=false;else field+=c}else if(c==='"')quoted=true;else if(c===","){row.push(field);field=""}else if(c==="\n"){row.push(field.replace(/\r$/,""));yield row;row=[];field=""}else field+=c}if(field.length||row.length){row.push(field.replace(/\r$/,""));yield row}}
