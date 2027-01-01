@@ -489,8 +489,15 @@ function renderVehicles(){
 function renderPasses(){
  $("pass-list").innerHTML=passes.length?passes.map(p=>'<div class="pass-item"><div><b>'+esc(p.name)+'</b><small>'+esc(p.operator||"Sin operador")+' · '+esc(showDate(p.start)||"Fecha no indicada")+' · '+(p.days?esc(p.days)+" días · ":"")+money(p.price,p.currency)+'</small></div><button type="button" data-delete-pass="'+p.row+'">Eliminar</button></div>').join(""):'<div class="empty">Todavía no hay abonos registrados.</div>';
 }
+function vehicleLabel(v){return [v.operator,v.calca&&"Calca: "+v.calca,v.registration&&"Matrícula: "+v.registration,v.model].filter(Boolean).join(" · ")}
+function renderCatalogs(){
+ $("stop-list").innerHTML=stops.length?stops.map(x=>'<div class="catalog-item"><div><b>'+esc(x.name)+'</b><small>'+esc([x.city,x.country,x.notes].filter(Boolean).join(" · ")||"Sin detalles adicionales")+'</small></div><button type="button" data-delete-stop="'+x.row+'">Eliminar</button></div>').join(""):'<div class="catalog-empty">Todavía no hay paradas guardadas.</div>';
+ $("fleet-list").innerHTML=fleetVehicles.length?fleetVehicles.map(v=>'<div class="catalog-item"><div><b>'+esc(vehicleLabel(v))+'</b><small>'+esc(v.model||"Modelo sin indicar")+'</small></div><button type="button" data-delete-vehicle="'+v.row+'">Eliminar</button></div>').join(""):'<div class="catalog-empty">Todavía no hay vehículos guardados.</div>';
+ $("stop-options").innerHTML=stops.map(x=>'<option value="'+esc(x.name)+'" label="'+esc([x.city,x.country].filter(Boolean).join(", "))+'"></option>').join("");
+ const options=[];fleetVehicles.forEach(v=>{const label=vehicleLabel(v);if(v.registration)options.push('<option value="'+esc(v.registration)+'" label="'+esc(label)+'"></option>');if(v.calca&&norm(v.calca)!==norm(v.registration))options.push('<option value="'+esc(v.calca)+'" label="'+esc(label)+'"></option>')});$("vehicle-options").innerHTML=options.join("");
+}
 function renderAll(){
- stats();renderTable();renderTripStats();renderStations();renderOperators();renderExpenses();renderVehicles();renderPasses();
+ stats();renderTable();renderTripStats();renderStations();renderOperators();renderExpenses();renderVehicles();renderPasses();renderCatalogs();
  if(maps.home)renderMap("home","trips");if(maps.full)renderMap("full","trips");
 }
 function showView(name,recordHistory=true){
@@ -591,7 +598,7 @@ async function resolveTripRoute(d){
 function resetForm(){
  $("trip-form").reset();$("date").value=DEFAULT_DATE;$("departure").value="10:00";$("edit-row").value="";editingRow=null;
  $("form-title").textContent="Añadir trayecto";$("save").textContent="Guardar trayecto";$("cancel-edit").classList.add("hidden");
- $("legacy-vehicle-note").classList.add("hidden");updateDuration();
+ $("legacy-vehicle-note").classList.add("hidden");$("inline-vehicle-form").classList.add("hidden");$("vehicle-search").value="";updateDuration();
 }
 function updateDuration(){const dep=$("departure-plan").value||$("departure").value,arr=$("arrival-plan").value,d=timeDiff(dep,arr);$("duration").value=d===""?"":d;}
 function parseTicketPrice(value){
@@ -624,7 +631,7 @@ async function saveTrip(e){
 function editTrip(row){
  const t=trips.find(x=>x.row===row);if(!t)return;editingRow=row;$("edit-row").value=row;
  const fields={"date":dateInput(t.date),"origin":t.origin,"destination":t.destination,"origin-country":t.originCountry,"destination-country":t.destinationCountry,"departure":t.departure,"arrival-plan":t.arrival,"departure-plan":t.departure,"departure-actual":t.actualDeparture,"arrival-actual":t.actualArrival,"departure-delay":t.departureDelay,"arrival-delay":t.arrivalDelay,"duration":t.durationMin,"distance":t.distanceKm,"operator":t.operator,"operator-number":t.operatorNumber,"calca":t.calca,"registration":t.registration,"vehicle":t.vehicle,"ticket-price":t.price===""?"":String(t.price).replace(".",","),"cost":t.cost,"currency":t.currency,"pass-used":t.passName,"seat":t.seat,"notes":t.notes};
- Object.entries(fields).forEach(([k,v])=>$(k).value=v??"");$("stops-text").value=(t.stops||[]).map(s=>s.name).join("\n");
+ Object.entries(fields).forEach(([k,v])=>$(k).value=v??"");$("stops-text").value=(t.stops||[]).map(s=>s.name).join("\n");const savedVehicle=fleetVehicles.find(v=>(t.registration&&norm(v.registration)===norm(t.registration))||(t.calca&&norm(v.calca)===norm(t.calca)));$("vehicle-search").value=savedVehicle?(savedVehicle.registration||savedVehicle.calca):"";
  const note=$("legacy-vehicle-note");note.classList.toggle("hidden",!t.legacyFleet);note.textContent=t.legacyFleet?"Identificador antiguo sin clasificar: "+t.legacyFleet+". Comprueba si corresponde a una calca o matrícula e introdúcelo en el campo adecuado antes de guardar.":"";
  updateDuration();$("form-title").textContent="Editar trayecto";$("save").textContent="Guardar cambios";$("cancel-edit").classList.remove("hidden");showView("add");window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -638,6 +645,51 @@ async function savePass(e){
  try{const start=$("pass-start").value,end=$("pass-end").value,days=number($("pass-days").value)|| (start&&end?Math.max(0,Math.round((new Date(end)-new Date(start))/86400000)+1):"");await api("/passes",{method:"POST",body:JSON.stringify({values:[name,price,$("pass-currency").value,start,end,days,$("pass-operator").value.trim(),$("pass-notes").value.trim()]})});$("pass-form").reset();$("pass-currency").value="EUR";toast("Abono guardado.");await loadAll()}catch(e){toast(e.message)}
 }
 async function deletePass(row){const p=passes.find(x=>x.row===row);if(!p||!confirm("¿Eliminar el abono "+p.name+"?"))return;try{await api("/passes/"+row,{method:"DELETE"});await loadAll();toast("Abono eliminado.")}catch(e){toast(e.message)}}
+async function saveStop(e){
+ e.preventDefault();if(!accessToken){toast("Conecta Google para guardar paradas.");return}
+ const name=$("stop-name").value.trim(),city=$("stop-city").value.trim(),country=$("stop-country").value.trim(),notes=$("stop-notes").value.trim();
+ if(!name){toast("Escribe el nombre de la parada.");return}
+ if(stops.some(x=>norm(x.name)===norm(name))){toast("Esa parada ya está guardada.");return}
+ try{await api("/stops",{method:"POST",body:JSON.stringify({values:[name,city,country,notes]})});$("stop-form").reset();toast("Parada guardada.");await loadAll()}catch(err){toast(err.message)}
+}
+async function deleteStop(row){
+ const stop=stops.find(x=>x.row===row);if(!stop||!confirm("¿Eliminar «"+stop.name+"» del catálogo? Los trayectos ya guardados no se modificarán."))return;
+ try{await api("/stops/"+row,{method:"DELETE"});await loadAll();toast("Parada eliminada.")}catch(e){toast(e.message)}
+}
+function vehicleFormValues(prefix){return {operator:$(prefix+"-operator").value.trim(),model:$(prefix+"-model").value.trim(),calca:$(prefix+"-calca").value.trim(),registration:$(prefix+"-registration").value.trim()}}
+function validateVehicleData(v){
+ if(!v.operator)throw new Error("Introduce la empresa operadora.");
+ if(!v.model)throw new Error("Introduce el modelo del vehículo.");
+ if(!v.calca&&!v.registration)throw new Error("Introduce una calca, una matrícula o ambas.");
+ if(fleetVehicles.some(x=>(v.calca&&norm(x.calca)===norm(v.calca))||(v.registration&&norm(x.registration)===norm(v.registration))))throw new Error("Ya existe un vehículo con esa calca o matrícula.");
+}
+async function createVehicleRecord(v){
+ if(!accessToken)throw new Error("Conecta Google para guardar vehículos.");
+ validateVehicleData(v);
+ await api("/vehicles",{method:"POST",body:JSON.stringify({values:[v.operator,v.calca,v.registration,v.model]})});
+}
+async function saveFleetVehicle(e){
+ e.preventDefault();
+ try{const v=vehicleFormValues("fleet");await createVehicleRecord(v);$("fleet-form").reset();toast("Vehículo guardado.");await loadAll()}catch(err){toast(err.message)}
+}
+async function saveInlineVehicle(){
+ try{
+  const v=vehicleFormValues("quick-vehicle");await createVehicleRecord(v);
+  $("operator").value=v.operator;$("calca").value=v.calca;$("registration").value=v.registration;$("vehicle").value=v.model;$("vehicle-search").value=v.registration||v.calca;
+  $("inline-vehicle-form").classList.add("hidden");
+  ["quick-vehicle-operator","quick-vehicle-model","quick-vehicle-calca","quick-vehicle-registration"].forEach(id=>$(id).value="");
+  await loadAll();toast("Vehículo guardado y seleccionado para este trayecto.");
+ }catch(err){toast(err.message)}
+}
+function fillVehicleFromSearch(){
+ const q=norm($("vehicle-search").value);if(!q)return;
+ const v=fleetVehicles.find(x=>norm(x.registration)===q||norm(x.calca)===q);if(!v)return;
+ $("operator").value=v.operator;$("calca").value=v.calca;$("registration").value=v.registration;$("vehicle").value=v.model;
+}
+async function deleteVehicle(row){
+ const v=fleetVehicles.find(x=>x.row===row);if(!v||!confirm("¿Eliminar el vehículo «"+vehicleLabel(v)+"» del catálogo? Los trayectos ya guardados conservarán sus datos."))return;
+ try{await api("/vehicles/"+row,{method:"DELETE"});await loadAll();toast("Vehículo eliminado.")}catch(e){toast(e.message)}
+}
 function bindEvents(){
  document.querySelectorAll(".topnav button[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
  document.querySelectorAll("[data-open-add]").forEach(b=>b.addEventListener("click",()=>{resetForm();showView("add")}));
@@ -645,6 +697,11 @@ function bindEvents(){
  $("add-trip-top").addEventListener("click",()=>{resetForm();showView("add")});
  $("trip-form").addEventListener("submit",saveTrip);$("cancel-add").addEventListener("click",()=>showView("trips"));$("cancel-edit").addEventListener("click",resetForm);
  $("pass-form").addEventListener("submit",savePass);$("pass-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-pass]");if(b)deletePass(Number(b.dataset.deletePass))});
+ $("stop-form").addEventListener("submit",saveStop);$("stop-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-stop]");if(b)deleteStop(Number(b.dataset.deleteStop))});
+ $("fleet-form").addEventListener("submit",saveFleetVehicle);$("fleet-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-vehicle]");if(b)deleteVehicle(Number(b.dataset.deleteVehicle))});
+ $("vehicle-search").addEventListener("change",fillVehicleFromSearch);$("vehicle-search").addEventListener("input",fillVehicleFromSearch);
+ $("toggle-inline-vehicle").addEventListener("click",()=>$("inline-vehicle-form").classList.toggle("hidden"));$("cancel-inline-vehicle").addEventListener("click",()=>$("inline-vehicle-form").classList.add("hidden"));$("save-inline-vehicle").addEventListener("click",saveInlineVehicle);
+ $("add-stop").addEventListener("click",()=>{const name=$("stop-picker").value.trim();if(!name){toast("Selecciona o escribe una parada.");return}const current=parseStops().map(x=>x.name);if(current.some(x=>norm(x)===norm(name))){toast("Esa parada ya está añadida.");return}current.push(name);$("stops-text").value=current.join("\n");$("stop-picker").value="";});
  $("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",()=>{if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")disconnectGoogle();else startBrowserAuth()});
  $("refresh").addEventListener("click",loadAll);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
  $("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
