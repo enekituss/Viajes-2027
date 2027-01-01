@@ -136,7 +136,7 @@
       <label class="field"><span>Hora de llegada real</span><input id="arrival-actual" type="time"></label>
       <label class="field"><span>Retraso / adelanto a la salida (min; negativo = adelanto)</span><input id="departure-delay" type="number" step="1" placeholder="0"></label>
       <label class="field"><span>Retraso / adelanto a la llegada (min; negativo = adelanto)</span><input id="arrival-delay" type="number" step="1" placeholder="0"></label>
-      <label class="field"><span>Duración del viaje (minutos)</span><input id="duration" type="text" placeholder="Se calcula con las horas" readonly></label>
+      <label class="field"><span>Duración del viaje</span><input id="duration" type="text" placeholder="Se calcula con las horas" readonly></label>
       <label class="field"><span>Distancia recorrida (km)</span><input id="distance" type="number" min="0" step="0.1" placeholder="Introduce la distancia manualmente"></label>
      </div>
      <div class="section-kicker">03 · OPERADOR Y AUTOBÚS</div>
@@ -151,7 +151,7 @@
      <p class="formhint hidden" id="legacy-vehicle-note"></p>
      <div class="section-kicker">04 · PRECIO, DESCUENTOS Y ABONOS</div>
      <div class="trip-form-grid">
-      <label class="field"><span>Precio del billete (€)</span><input id="ticket-price" type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]{1,2})?" placeholder="0,00" autocomplete="off" title="Usa coma para los decimales, por ejemplo 12,50"></label>
+      <label class="field"><span>Precio del billete (€)</span><input id="ticket-price" type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]{1,2})?" placeholder="0,00" autocomplete="off" title="Usa coma para los decimales, por ejemplo 12,50"><small class="formhint">Déjalo vacío si el billete te sale gratis: se guardará como 0 €.</small></label>
       <label class="field"><span>Moneda</span><select id="currency"><option value="EUR">Euro (€)</option><option value="GBP">Libra (£)</option><option value="CHF">Franco suizo (CHF)</option><option value="USD">Dólar ($)</option></select></label>
       <label class="field"><span>¿Has usado algún abono?</span><select id="pass-used"><option value="">No he usado ningún abono</option></select></label>
      </div>
