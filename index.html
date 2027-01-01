@@ -373,12 +373,17 @@ function renderOperators(){
  $("operator-tbody").innerHTML=rows.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+x.value+'</td><td>'+x.dist.toFixed(1)+' km</td><td>'+fmtDuration(x.duration)+'</td></tr>').join("");
 }
 function renderExpenses(){
- const tripMonthly=Array(12).fill(0),passMonthly=Array(12).fill(0);let tripTotal=0,passTotal=0;
- trips.forEach(t=>{const d=dateInput(t.date);if(d){const v=number(t.cost);tripMonthly[Number(d.slice(5,7))-1]+=v;tripTotal+=v}});
- passes.forEach(p=>{const d=dateInput(p.start);if(d){passMonthly[Number(d.slice(5,7))-1]+=number(p.price);passTotal+=number(p.price)}});
- $("expense-trips").textContent=money(tripTotal);$("expense-passes").textContent=money(passTotal);$("expense-total").textContent=money(tripTotal+passTotal);
- const max=Math.max(1,...tripMonthly.map((v,i)=>v+passMonthly[i]));
- $("expense-bars").innerHTML=MONTHS.map((m,i)=>'<div class="barrow wide"><span class="barlabel">'+m+'</span><div class="stacked-track"><span style="width:'+(tripMonthly[i]/max*100)+'%;background:#6fbe8c"></span><span style="width:'+(passMonthly[i]/max*100)+'%;background:#e5a65f"></span></div><span class="barvalue">'+(tripMonthly[i]+passMonthly[i]).toFixed(0)+' €</span></div>').join("");
+ const tripMonthly={},passMonthly={},tripTotal={},passTotal={};
+ const add=(obj,cur,m,v)=>{if(!obj[cur])obj[cur]=Array(12).fill(0);obj[cur][m]+=v};
+ trips.forEach(t=>{const d=dateInput(t.date),cur=t.currency||"EUR";if(d){const m=Number(d.slice(5,7))-1,v=number(t.cost);add(tripMonthly,cur,m,v);tripTotal[cur]=(tripTotal[cur]||0)+v}});
+ passes.forEach(p=>{const d=dateInput(p.start),cur=p.currency||"EUR";if(d){const m=Number(d.slice(5,7))-1,v=number(p.price);add(passMonthly,cur,m,v);passTotal[cur]=(passTotal[cur]||0)+v}});
+ const fmt=obj=>Object.keys(obj).sort().map(cur=>money(obj[cur],cur)).join(" · ")||money(0);
+ const total={};Object.keys(tripTotal).forEach(cur=>total[cur]=(total[cur]||0)+tripTotal[cur]);Object.keys(passTotal).forEach(cur=>total[cur]=(total[cur]||0)+passTotal[cur]);
+ $("expense-trips").textContent=fmt(tripTotal);$("expense-passes").textContent=fmt(passTotal);$("expense-total").textContent=fmt(total);
+ const currencies=[...new Set([...Object.keys(tripMonthly),...Object.keys(passMonthly)])].sort();
+ const rows=currencies.flatMap(cur=>MONTHS.map((m,i)=>({label:m+" · "+cur,trip:(tripMonthly[cur]||[])[i]||0,pass:(passMonthly[cur]||[])[i]||0,cur})));
+ const max=Math.max(1,...rows.map(x=>x.trip+x.pass));
+ $("expense-bars").innerHTML=rows.length?rows.map(x=>'<div class="barrow wide"><span class="barlabel">'+esc(x.label)+'</span><div class="stacked-track"><span style="width:'+(x.trip/max*100)+'%;background:#6fbe8c"></span><span style="width:'+(x.pass/max*100)+'%;background:#e5a65f"></span></div><span class="barvalue">'+money(x.trip+x.pass,x.cur)+'</span></div>').join(""):'<div class="empty">Todavía no hay gastos registrados.</div>';
 }
 function renderVehicles(){
  const by={};trips.forEach(t=>{const id=(t.fleet||"Sin matrícula").trim();if(!by[id])by[id]={fleet:id,model:t.vehicle||"",operator:canonicalOperator(t.operator),trips:0,distance:0};by[id].trips++;by[id].distance+=number(t.distanceKm);if(!by[id].model&&t.vehicle)by[id].model=t.vehicle});
@@ -443,7 +448,7 @@ async function renderMap(key,mode){
    (t.stops||[]).forEach(s=>{if(s.lat!==undefined&&s.lon!==undefined&&s.lat!==""&&s.lon!==""){const p=[number(s.lat),number(s.lon)];L.circleMarker(p,{radius:3,color:"#17283a",weight:1,fillColor:"#70cddd",fillOpacity:.95}).bindPopup(esc(s.name)).addTo(layer);points.push(p)}});
   });
  }
- if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.15),{maxZoom:key==="stations"?11:7})}else map.setView([40.2,-3.7],5);
+ if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.15),{maxZoom:key==="full"?12:key==="stations"?11:7})}else map.setView([40.2,-3.7],5);
 }
 function mapCacheKey(t){return [dateInput(t.date),norm(t.origin),norm(t.destination),norm(t.fleet)].join("|")}
 function readMapCache(){return safeJson(localStorage.getItem(GEO_STORAGE),{})}
