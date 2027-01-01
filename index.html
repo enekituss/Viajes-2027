@@ -238,7 +238,9 @@ const SHEET_SCOPE="https://www.googleapis.com/auth/spreadsheets";
 const DEFAULT_DATE=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Madrid"});
 const TRIP_HEADERS=["Nº viaje","Fecha","Operador","Origen","Destino","Modelo vehículo","Calca","Matrícula","Precio billete","Notas","Hora salida prevista","Hora llegada prevista","Duración (min)","Distancia (km)","País origen","País destino","Paradas intermedias (manual)","Retraso salida (min)","Retraso llegada (min)","Tipo asiento","Abono utilizado","Coste imputado","Moneda","Latitud origen","Longitud origen","Latitud destino","Longitud destino","Hora salida real","Hora llegada real","Ruta carretera (GeoJSON)","Número operador","Identificador anterior (sin clasificar)"];
 const PASS_HEADERS=["ID","Nombre","Precio","Moneda","Fecha inicio","Fecha fin","Duración días","Operador","Notas"];
-let trips=[],passes=[],accessToken=null,tokenClient=null,loadError="",editingRow=null;
+const STOP_HEADERS=["ID","Nombre","Localidad","País","Notas"];
+const VEHICLE_HEADERS=["ID","Operador","Calca","Matrícula","Modelo"];
+let trips=[],passes=[],stops=[],fleetVehicles=[],accessToken=null,tokenClient=null,loadError="",editingRow=null;
 let maps={},mapLayers={},countryDataPromise=null,geoCache=new Map();
 let appHistoryReady=false,activeAppView="home",activeStatSection="trips",historySuppressed=false;
 const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
@@ -279,7 +281,7 @@ async function ensureSheet(title){
  let sheets=await sheetMetadata(),found=sheets.find(x=>x.properties?.title===title);
  if(!found){await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{addSheet:{properties:{title}}}]})});sheets=await sheetMetadata();found=sheets.find(x=>x.properties?.title===title)}
  if(!found)throw new Error("No se ha podido crear la pestaña "+title+".");
- const count=found.properties.gridProperties?.columnCount||26,needed=title==="Línea Regular"?TRIP_HEADERS.length:PASS_HEADERS.length;
+ const count=found.properties.gridProperties?.columnCount||26,needed=title==="Línea Regular"?TRIP_HEADERS.length:title==="Abonos"?PASS_HEADERS.length:title==="Paradas"?STOP_HEADERS.length:title==="Vehículos"?VEHICLE_HEADERS.length:1;
  if(count<needed)await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{appendDimension:{sheetId:found.properties.sheetId,dimension:"COLUMNS",length:needed-count}}]})});
  return found.properties.sheetId;
 }
@@ -327,6 +329,43 @@ async function browserSheetsRequest(path,options){
  let m=path.match(/^\/trips\/(\d+)$/);
  if(m&&options?.method==="PUT"){const row=Number(m[1]),body=JSON.parse(options.body),values=body.values.slice();while(values.length<TRIP_HEADERS.length)values.push("");await writeRange("Línea Regular","A"+row+":AF"+row,[values]);return {ok:true}}
  if(m&&options?.method==="DELETE"){const row=Number(m[1]),id=await ensureSheet("Línea Regular");await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:id,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});return {ok:true}}
+ if(path==="/stops"&&!options){
+  const rows=await readRange("Paradas","A:E");
+  if(!rows.length){await writeRange("Paradas","A1:E1",[STOP_HEADERS]);return {rows:[STOP_HEADERS]}}
+  if(rows[0][0]!=="ID"||rows[0][1]!=="Nombre")throw new Error("La pestaña «Paradas» ya existe con otro formato. No se ha modificado.");
+  return {rows};
+ }
+ if(path==="/stops"&&options?.method==="POST"){
+  const body=JSON.parse(options.body),name=String(body.values?.[0]||"").trim();if(!name)throw new Error("Escribe el nombre de la parada.");
+  const old=await browserSheetsRequest("/stops");
+  if(old.rows.slice(1).some(r=>norm(r[1])===norm(name)))throw new Error("Esa parada ya está guardada.");
+  const max=Math.max(0,...old.rows.slice(1).map(r=>parseInt(r[0],10)||0)),values=[max+1,...body.values];while(values.length<STOP_HEADERS.length)values.push("");
+  const result=await sheetsCall("/values/"+encodeURIComponent("'Paradas'!A:E")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[values]})});return {ok:true,result};
+ }
+ let stopMatch=path.match(/^\/stops\/(\d+)$/);
+ if(stopMatch&&options?.method==="DELETE"){
+  const row=Number(stopMatch[1]),id=await ensureSheet("Paradas");
+  await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:id,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});return {ok:true};
+ }
+ if(path==="/vehicles"&&!options){
+  const rows=await readRange("Vehículos","A:E");
+  if(!rows.length){await writeRange("Vehículos","A1:E1",[VEHICLE_HEADERS]);return {rows:[VEHICLE_HEADERS]}}
+  if(rows[0][0]!=="ID"||rows[0][1]!=="Operador")throw new Error("La pestaña «Vehículos» ya existe con otro formato. No se ha modificado.");
+  return {rows};
+ }
+ if(path==="/vehicles"&&options?.method==="POST"){
+  const body=JSON.parse(options.body),input=body.values||[],operator=String(input[0]||"").trim(),calca=String(input[1]||"").trim(),registration=String(input[2]||"").trim(),model=String(input[3]||"").trim();
+  if(!operator||!model||(!calca&&!registration))throw new Error("Completa la empresa, el modelo y al menos una identificación (calca o matrícula).");
+  const old=await browserSheetsRequest("/vehicles");
+  if(old.rows.slice(1).some(r=>(calca&&norm(r[2])===norm(calca))||(registration&&norm(r[3])===norm(registration))))throw new Error("Ya existe un vehículo con esa calca o matrícula.");
+  const max=Math.max(0,...old.rows.slice(1).map(r=>parseInt(r[0],10)||0)),values=[max+1,operator,calca,registration,model];
+  const result=await sheetsCall("/values/"+encodeURIComponent("'Vehículos'!A:E")+":append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[values]})});return {ok:true,result};
+ }
+ let vehicleMatch=path.match(/^\/vehicles\/(\d+)$/);
+ if(vehicleMatch&&options?.method==="DELETE"){
+  const row=Number(vehicleMatch[1]),id=await ensureSheet("Vehículos");
+  await sheetsCall(":batchUpdate",{method:"POST",body:JSON.stringify({requests:[{deleteDimension:{range:{sheetId:id,dimension:"ROWS",startIndex:row-1,endIndex:row}}}]})});return {ok:true};
+ }
  if(path==="/passes"&&!options){
   const rows=await readRange("Abonos","A:I");if(!rows.length||rows[0][0]!=="ID")await writeRange("Abonos","A1:I1",[PASS_HEADERS]);return {rows:rows.length?rows:[PASS_HEADERS]};
  }
@@ -359,11 +398,13 @@ function vehicleIdentifier(t){
 }
 function safeJson(s,fallback){try{return typeof s==="string"&&s.trim()?JSON.parse(s):fallback}catch(e){return fallback}}
 function mapPassRows(rows){return (rows||[]).slice(1).map((r,i)=>({row:i+2,id:r[0],name:r[1]||"",price:number(r[2]),currency:r[3]||"EUR",start:r[4]||"",end:r[5]||"",days:r[6]||"",operator:r[7]||"",notes:r[8]||""})).filter(p=>p.name)}
+function mapStopRows(rows){return (rows||[]).slice(1).map((r,i)=>({row:i+2,id:r[0],name:r[1]||"",city:r[2]||"",country:r[3]||"",notes:r[4]||""})).filter(x=>x.name)}
+function mapVehicleRows(rows){return (rows||[]).slice(1).map((r,i)=>({row:i+2,id:r[0],operator:r[1]||"",calca:r[2]||"",registration:r[3]||"",model:r[4]||""})).filter(x=>x.calca||x.registration||x.model)}
 async function loadAll(){
  if(!accessToken){loadError="Conecta Google para consultar y modificar tus viajes.";renderAll();return}
  setConnection("","Conectando con Google…");
  try{
-  await api("/health");const [t,p]=await Promise.all([api("/trips"),api("/passes")]);trips=mapRows(t.rows);passes=mapPassRows(p.rows);applyMapCache();loadError="";setConnection("ok","Google Sheets conectado");renderAll();enrichLegacyTrips().catch(()=>{});
+  await api("/health");const [t,p,s,v]=await Promise.all([api("/trips"),api("/passes"),api("/stops"),api("/vehicles")]);trips=mapRows(t.rows);passes=mapPassRows(p.rows);stops=mapStopRows(s.rows);fleetVehicles=mapVehicleRows(v.rows);applyMapCache();loadError="";setConnection("ok","Google Sheets conectado");renderAll();enrichLegacyTrips().catch(()=>{});
  }catch(e){loadError=e.message;setConnection("bad",e.message);renderAll();toast(e.message)}
 }
 function totalDuration(){return trips.reduce((s,t)=>s+(number(t.durationMin)||0),0)}
