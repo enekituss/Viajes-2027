@@ -414,7 +414,7 @@ function countryGeo(){
  return countryDataPromise;
 }
 function tripsCountries(){
- const out=new Set(["Spain","France","España","Francia"]);
+ const out=new Set(["Spain","España"]);
  trips.forEach(t=>[t.originCountry,t.destinationCountry].filter(Boolean).forEach(x=>out.add(x)));
  return out;
 }
@@ -465,8 +465,9 @@ async function resolveTripRoute(d){
  if(from){d.originLat=from.lat;d.originLon=from.lon;if(!d.originCountry)d.originCountry=from.country}
  if(to){d.destinationLat=to.lat;d.destinationLon=to.lon;if(!d.destinationCountry)d.destinationCountry=to.country}
  const route=from&&to?await roadRoute(from,to):null;
- if(route){if(d.distanceKm==="")d.distanceKm=route.distanceKm.toFixed(1);if(d.durationMin==="")d.durationMin=route.durationMin?Math.round(route.durationMin):""}
+ if(route&&d.distanceKm==="")d.distanceKm=route.distanceKm.toFixed(1);
  const dur=timeDiff(d.departure,d.arrival);if(d.durationMin===""&&dur!=="")d.durationMin=dur;
+ if(d.durationMin===""&&route?.durationMin)d.durationMin=Math.round(route.durationMin);
  d.routeGeometry=route?.geometry?JSON.stringify(route.geometry):"";
  return route;
 }
@@ -474,7 +475,7 @@ function resetForm(){
  $("trip-form").reset();$("date").value=DEFAULT_DATE;$("departure").value="10:00";$("edit-row").value="";editingRow=null;$("form-title").textContent="Añadir trayecto";$("save").textContent="Guardar trayecto";$("cancel-edit").classList.add("hidden");$("gtfs-results-wrap").classList.add("hidden");$("gtfs-status").textContent="Introduce origen, destino, fecha y hora. La consulta GTFS contiene horarios programados.";selectedRouteStops=[];selectedServices=[];
 }
 function formValues(){
- const d={date:$("date").value,departure:$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:canonicalOperator($("operator").value),operatorNumber:$("operator-number").value.trim(),fleet:$("fleet").value.trim(),vehicle:$("vehicle").value.trim(),price:parsePrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:$("duration").value===""?"":number($("duration").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
+ const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:canonicalOperator($("operator").value),operatorNumber:$("operator-number").value.trim(),fleet:$("fleet").value.trim(),vehicle:$("vehicle").value.trim(),price:parsePrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:$("duration").value===""?"":number($("duration").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
  if(!d.fleet)throw new Error("La calca o matrícula del autobús es obligatoria.");
  if(d.price!==""&&d.price<0||d.cost!==""&&d.cost<0)throw new Error("Los importes no pueden ser negativos.");
  return d;
@@ -580,6 +581,9 @@ function bindEvents(){
  $("refresh").addEventListener("click",loadAll);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
  $("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
  $("departure").addEventListener("change",()=>{if(!$("departure-plan").value)$("departure-plan").value=$("departure").value});
+ function updateDelay(planId,actualId,delayId){const p=mins($(planId).value),a=mins($(actualId).value);if(!Number.isFinite(p)||!Number.isFinite(a))return;let d=a-p;if(d>720)d-=1440;if(d< -720)d+=1440;$(delayId).value=d}
+ $("departure-actual").addEventListener("change",()=>updateDelay("departure-plan","departure-actual","departure-delay"));
+ $("arrival-actual").addEventListener("change",()=>updateDelay("arrival-plan","arrival-actual","arrival-delay"));
 }
 function init(){
  $("date").value=DEFAULT_DATE;$("pass-start").value=DEFAULT_DATE;loadConfigForm();bindEvents();renderAll();
