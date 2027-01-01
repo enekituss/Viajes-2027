@@ -559,7 +559,7 @@ async function loadGtfs(){
   if(!window.JSZip)throw new Error("No se ha podido cargar el lector ZIP.");
   $("gtfs-status").innerHTML='<span class="spinner"></span>Descargando horarios de ALSA…';
   const base=getApiBase();if(!base)throw new Error("Configura el proxy GTFS en Ajustes.");
-  const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");const feedVersion=res.headers.get("X-GTFS-Version")||"sin identificar";
+  const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");const feedVersion=res.headers.get("X-GTFS-Version");if(!feedVersion)throw new Error("Cloudflare está ejecutando una versión antigua del Worker: no devuelve X-GTFS-Version. Descarga el ZIP más reciente del proyecto y vuelve a desplegar la carpeta worker.");
   const zip=await JSZip.loadAsync(await res.arrayBuffer());
   async function file(name,optional){const key=Object.keys(zip.files).find(k=>k===name||k.endsWith("/"+name));if(!key){if(optional)return "";throw new Error("El GTFS no contiene "+name+".")}return zip.file(key).async("string")}
   const [stopsText,routesText,tripsText,calendarText,exceptionsText,stopTimesText]=await Promise.all([file("stops.txt"),file("routes.txt"),file("trips.txt"),file("calendar.txt",true),file("calendar_dates.txt",true),file("stop_times.txt")]);
