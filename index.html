@@ -59,7 +59,7 @@
       <label class="field"><span>Vehículo</span><input id="vehicle" placeholder="Ej. Setra S 519 HD" maxlength="120"></label>
       <label class="field"><span>Calca / matrícula</span><input id="fleet" placeholder="Identificador" maxlength="60"></label>
       <label class="field"><span>Precio (€)</span><input id="price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0,00"></label>
-      <label class="field full"><span>Notas y paradas del recorrido</span><textarea id="notes" rows="3" placeholder="Las paradas seleccionadas desde el GTFS aparecerán aquí. Puedes añadir observaciones." maxlength="3000"></textarea></label>
+      <label class="field full"><span>Notas y paradas del recorrido</span><textarea id="notes" rows="3" placeholder="Las paradas seleccionadas desde el GTFS aparecerán aquí. Puedes añadir observaciones." maxlength="10000"></textarea></label>
      </div>
      <div class="formactions"><button id="save" class="btn primary" type="submit">Guardar viaje</button><button id="cancel" class="btn hidden" type="button">Cancelar</button></div>
      <p class="formhint">* Fecha, operador, origen y destino son obligatorios. Los cambios se guardan en la pestaña «Línea Regular» de tu hoja.</p>
@@ -299,7 +299,7 @@ function renderServiceResults(){
 }
 function chooseService(i){
  const s=selectedServices[i];if(!s)return;
- $("operator").value="ALSA";$("origin").value=s.stops[0]?.name+" ["+s.stops[0]?.id+"]";$("destination").value=s.stops[s.stops.length-1]?.name+" ["+s.stops[s.stops.length-1]?.id+"]";
+ $("operator").value="ALSA";$("origin").value=s.stops[0]?.name||"";$("destination").value=s.stops[s.stops.length-1]?.name||"";
  $("departure").value=fmtTime(s.departure);
  const stopLines=s.stops.map(x=>x.name+" ("+(x.departure||x.arrival?fmtTime(x.departure||x.arrival):"hora no indicada")+")");
  const routeText="Servicio ALSA · "+s.line+(s.headsign?" · "+s.headsign:"")+"\nHorario GTFS: "+fmtTime(s.departure)+" – "+fmtTime(s.arrival)+"\nParadas del recorrido ("+s.stops.length+"):\n"+stopLines.join("\n");
