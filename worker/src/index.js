@@ -105,29 +105,61 @@ function sameSecret(a, b) {
 }
 
 async function latestGtfsZip(request, env, ctx, origin) {
-  // Retrieve the current feed for this request only. It is streamed to the
-  // browser, parsed in memory by the app, and is not stored in Worker cache.
-  const page = await fetch("https://mobilitydatabase.org/feeds/gtfs/mdb-2825", {
-    headers: { "User-Agent": "Viajes-2027/1.0 (personal GTFS reader)" }
-  });
-  if (!page.ok) throw new Error("No se ha podido consultar la ficha de ALSA en Mobility Database.");
-  const html = await page.text();
-  const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\\s<>]+?\.zip/g)];
-  if (!matches.length) throw new Error("No se ha localizado el enlace de descarga más reciente del GTFS de ALSA.");
-  const downloadUrl = matches[0][0].replace(/&amp;/g, "&");
-  const zip = await fetch(downloadUrl);
-  if (!zip.ok) throw new Error("La descarga del GTFS ha fallado con HTTP " + zip.status + ".");
-  return new Response(zip.body, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/zip",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Headers": "X-App-Key",
-      "Access-Control-Allow-Methods": "GET, OPTIONS",
-      "Vary": "Origin"
+  // Try the newest Mobility Database archive first. If its download is
+  // temporarily gated or its page markup changes, use Transitland's current
+  // mirror of the same official Spanish NAP ALSA feed.
+  const urls = [];
+  try {
+    const page = await fetch("https://mobilitydatabase.org/feeds/gtfs/mdb-2825", {
+      headers: { "User-Agent": "Viajes-2027/1.0 (personal GTFS reader)" }
+    });
+    if (page.ok) {
+      const html = await page.text();
+      const matches = [...html.matchAll(/https:\/\/files\.mobilitydatabase\.org\/mdb-2825\/[^"'\\s<>]+?\.zip/g)];
+      for (const match of matches) {
+        const url = match[0].replace(/&amp;/g, "&");
+        if (!urls.includes(url)) urls.push(url);
+      }
     }
-  });
+  } catch (error) {
+    // The mirror below remains available if Mobility Database is unavailable.
+  }
+
+  urls.push("https://gtfs-source-feeds.transit.land/es-nap-1133.zip");
+  let lastError = "No se ha encontrado ninguna fuente de descarga del GTFS de ALSA.";
+
+  for (const downloadUrl of urls) {
+    try {
+      const zip = await fetch(downloadUrl, {
+        headers: { "User-Agent": "Viajes-2027/1.0 (ALSA GTFS reader)" }
+      });
+      if (!zip.ok) {
+        lastError = "La descarga desde " + new URL(downloadUrl).hostname + " ha fallado con HTTP " + zip.status + ".";
+        continue;
+      }
+      const contentType = zip.headers.get("Content-Type") || "";
+      if (contentType.includes("text/html")) {
+        lastError = "La fuente " + new URL(downloadUrl).hostname + " ha devuelto una página HTML en lugar del ZIP GTFS.";
+        continue;
+      }
+      return new Response(zip.body, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/zip",
+          "Cache-Control": "no-store",
+          "Access-Control-Allow-Origin": origin,
+          "Access-Control-Allow-Headers": "X-App-Key",
+          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Expose-Headers": "X-GTFS-Source",
+          "X-GTFS-Source": new URL(downloadUrl).hostname,
+          "Vary": "Origin"
+        }
+      });
+    } catch (error) {
+      lastError = error && error.message ? error.message : lastError;
+    }
+  }
+  throw new Error("No se ha podido descargar el GTFS de ALSA. " + lastError);
 }
 
 export default {
