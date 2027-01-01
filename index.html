@@ -133,8 +133,9 @@
 const $=id=>document.getElementById(id);
 const STORE_URL="viajes_worker_url";
 const STORE_KEY="viajes_app_key";
+const GOOGLE_AUTH_KEY="viajes_google_connected";
 const DEFAULT_DATE=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Madrid"});
-let trips=[],gtfs=null,gtfsPromise=null,selectedServices=[],loadError="",accessToken=null,tokenClient=null,sheetNumericId=null;
+let trips=[],gtfs=null,gtfsPromise=null,selectedServices=[],loadError="",accessToken=null,tokenClient=null,sheetNumericId=null,restoringGoogle=false;
 const SHEET_ID="1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY";
 const CLIENT_ID="973272735377-1clta3tm4ddn6t296cvcg6j2crtlf7ld.apps.googleusercontent.com";
 const SHEET_SCOPE="https://www.googleapis.com/auth/spreadsheets";
@@ -161,11 +162,19 @@ async function browserSheetsRequest(path,options){
  throw new Error("Operación de Google Sheets no reconocida.");
 }
 async function api(path,options){return browserSheetsRequest(path,options)}
-function startBrowserAuth(){
- if(!window.google?.accounts?.oauth2){toast("Google no está cargado. Recarga la página.");return}
- tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SHEET_SCOPE,callback:async response=>{if(response.error){toast("No se pudo conectar Google: "+response.error);return}accessToken=response.access_token;setConnection("","Conectando con Google…");await loadTrips()}});
- tokenClient.requestAccessToken({prompt:"consent"});
+function requestGoogleToken(prompt,silent=false){
+ if(!window.google?.accounts?.oauth2){if(!silent)toast("Google no está cargado. Recarga la página.");return}
+ restoringGoogle=silent;
+ tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SHEET_SCOPE,callback:async response=>{
+  restoringGoogle=false;
+  if(response.error||!response.access_token){accessToken=null;setConnection("bad",silent?"Esperando conexión con Google":"No se pudo conectar Google");$("connect-google").textContent="Conectar Google";if(!silent)toast("No se pudo conectar Google: "+(response.error||"inténtalo de nuevo"));return}
+  accessToken=response.access_token;localStorage.setItem(GOOGLE_AUTH_KEY,"1");$("connect-google").textContent="Desconectar Google";setConnection("","Conectando con Google…");await loadTrips()
+ }});
+ tokenClient.requestAccessToken({prompt});
 }
+function startBrowserAuth(){requestGoogleToken("consent",false)}
+function disconnectGoogle(){accessToken=null;localStorage.removeItem(GOOGLE_AUTH_KEY);setConnection("bad","Google desconectado");$("connect-google").textContent="Conectar Google";loadError="Has desconectado Google. Pulsa Conectar Google para volver a sincronizar.";renderAll();toast("Google desconectado.");}
+function restoreGoogleConnection(){if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1"){if(!window.google?.accounts?.oauth2){window.addEventListener("load",()=>requestGoogleToken("",true),{once:true});return}requestGoogleToken("",true)}}
 function canonicalOperator(v){const s=String(v||"").trim();return /^alsa(?:\b|[ -])/i.test(s)?"ALSA":s}
 function mapRows(rows){
  return (rows||[]).slice(1).map((r,i)=>({row:i+2,tripNo:r[0]??"",date:r[1]||"",operator:r[2]||"",origin:r[3]||"",destination:r[4]||"",vehicle:r[5]||"",fleet:r[6]||"",price:parsePrice(r[7]),notes:r[8]||""})).filter(t=>rHasData(t));
@@ -332,9 +341,9 @@ function forgetKey(){localStorage.removeItem(STORE_KEY);localStorage.removeItem(
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.goto)));
 $("trip-form").addEventListener("submit",saveTrip);$("cancel").addEventListener("click",resetForm);$("find-service").addEventListener("click",findAlsaServices);$("gtfs-results").addEventListener("click",e=>{const b=e.target.closest("[data-choose-service]");if(b)chooseService(Number(b.dataset.chooseService))});
-$("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",startBrowserAuth);$("refresh").addEventListener("click",loadTrips);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
+$("config-form").addEventListener("submit",saveConfig);$("forget-key").addEventListener("click",forgetKey);$("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",()=>{if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")disconnectGoogle();else startBrowserAuth()});$("refresh").addEventListener("click",loadTrips);$("search").addEventListener("input",renderTable);$("operator-filter").addEventListener("change",renderTable);
 $("tbody").addEventListener("click",e=>{const ed=e.target.closest("[data-edit]"),del=e.target.closest("[data-delete]");if(ed)editTrip(Number(ed.dataset.edit));if(del)deleteTrip(Number(del.dataset.delete))});
-$("date").value=DEFAULT_DATE;loadConfigForm();renderAll();loadTrips();
+$("date").value=DEFAULT_DATE;loadConfigForm();renderAll();if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1"){setConnection("","Recuperando Google…");$("connect-google").textContent="Desconectar Google";restoreGoogleConnection()}else loadTrips();
 })();
 </script>
 </body>
