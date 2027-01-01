@@ -559,7 +559,7 @@ async function loadGtfs(){
   if(!window.JSZip)throw new Error("No se ha podido cargar el lector ZIP.");
   $("gtfs-status").innerHTML='<span class="spinner"></span>Descargando horarios de ALSA…';
   const base=getApiBase();if(!base)throw new Error("Configura el proxy GTFS en Ajustes.");
-  const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");
+  const res=await fetch(base+"/gtfs.zip",{headers:{"X-App-Key":getApiKey()}});if(!res.ok)throw new Error("No se ha podido descargar el GTFS ("+res.status+").");const feedVersion=res.headers.get("X-GTFS-Version")||"sin identificar";
   const zip=await JSZip.loadAsync(await res.arrayBuffer());
   async function file(name,optional){const key=Object.keys(zip.files).find(k=>k===name||k.endsWith("/"+name));if(!key){if(optional)return "";throw new Error("El GTFS no contiene "+name+".")}return zip.file(key).async("string")}
   const [stopsText,routesText,tripsText,calendarText,exceptionsText,stopTimesText]=await Promise.all([file("stops.txt"),file("routes.txt"),file("trips.txt"),file("calendar.txt",true),file("calendar_dates.txt",true),file("stop_times.txt")]);
@@ -570,13 +570,13 @@ async function loadGtfs(){
   const tripRows=rowsWithHeader(tripsText),tripMap=new Map();for(const r of tripRows.rows){const id=value(r,tripRows.headers,"trip_id");if(id)tripMap.set(id,{service:value(r,tripRows.headers,"service_id"),route:value(r,tripRows.headers,"route_id"),headsign:value(r,tripRows.headers,"trip_headsign")})}
   const calRows=rowsWithHeader(calendarText),calendar=new Map();for(const r of calRows.rows){const id=value(r,calRows.headers,"service_id");if(id)calendar.set(id,{monday:value(r,calRows.headers,"monday"),tuesday:value(r,calRows.headers,"tuesday"),wednesday:value(r,calRows.headers,"wednesday"),thursday:value(r,calRows.headers,"thursday"),friday:value(r,calRows.headers,"friday"),saturday:value(r,calRows.headers,"saturday"),sunday:value(r,calRows.headers,"sunday"),start:value(r,calRows.headers,"start_date"),end:value(r,calRows.headers,"end_date")})}
   const exRows=rowsWithHeader(exceptionsText),exceptions=new Map();for(const r of exRows.rows){const id=value(r,exRows.headers,"service_id"),date=value(r,exRows.headers,"date"),type=Number(value(r,exRows.headers,"exception_type"));if(id&&date)exceptions.set(id+"|"+date,type)}
-  stopList.sort((a,b)=>a.name.localeCompare(b.name,"es"));const opts=stopList.map(s=>'<option value="'+esc(s.name+' ['+s.id+']')+'"></option>').join("");$("origin-list").innerHTML=opts;$("destination-list").innerHTML=opts;gtfs={stopMap,stopList,routeMap,tripMap,calendar,exceptions,stopTimesText};$("gtfs-status").textContent="GTFS preparado: "+stopList.length.toLocaleString("es-ES")+" paradas disponibles.";return gtfs;
+  stopList.sort((a,b)=>a.name.localeCompare(b.name,"es"));const opts=stopList.map(s=>'<option value="'+esc(s.name+' ['+s.id+']')+'"></option>').join("");$("origin-list").innerHTML=opts;$("destination-list").innerHTML=opts;gtfs={stopMap,stopList,routeMap,tripMap,calendar,exceptions,stopTimesText,feedVersion};$("gtfs-status").textContent="GTFS preparado: "+stopList.length.toLocaleString("es-ES")+" paradas disponibles · feed "+feedVersion+".";return gtfs;
  })().catch(e=>{gtfsPromise=null;throw e});return gtfsPromise;
 }
 async function testGtfsConnection(){
  const btn=$("test-gtfs"),status=$("gtfs-settings-status");
  btn.disabled=true;btn.textContent="Comprobando GTFS…";status.textContent="Conectando con el proxy y descargando el feed de ALSA…";
- try{const data=await loadGtfs();status.textContent="Conexión correcta: "+data.stopList.length.toLocaleString("es-ES")+" paradas cargadas y listas para buscar servicios.";toast("GTFS de ALSA conectado correctamente.")}
+ try{const data=await loadGtfs();status.textContent="Conexión correcta: "+data.stopList.length.toLocaleString("es-ES")+" paradas cargadas · feed "+data.feedVersion+".";toast("GTFS de ALSA conectado correctamente.")}
  catch(e){status.textContent="No se ha podido conectar: "+e.message;toast(e.message)}
  finally{btn.disabled=false;btn.textContent="Probar conexión con GTFS de ALSA"}
 }
