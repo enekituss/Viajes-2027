@@ -224,6 +224,7 @@ const PASS_HEADERS=["ID","Nombre","Precio","Moneda","Fecha inicio","Fecha fin","
 let trips=[],passes=[],accessToken=null,tokenClient=null,selectedServices=[],selectedRouteStops=[],gtfs=null,gtfsPromise=null,loadError="",editingRow=null;
 let maps={},mapLayers={},countryDataPromise=null,geoCache=new Map();
 const MONTHS=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+const GEO_STORAGE="viajes_map_enrichment";let lastGeoLookup=0,geoCache=new Map();
 const $safe=(id)=>$(id);
 function toast(m){$("toast").textContent=m;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),3600)}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -312,7 +313,7 @@ async function loadAll(){
  if(!accessToken){loadError="Conecta Google para consultar y modificar tus viajes.";renderAll();return}
  setConnection("","Conectando con Google…");
  try{
-  await api("/health");const [t,p]=await Promise.all([api("/trips"),api("/passes")]);trips=mapRows(t.rows);passes=mapPassRows(p.rows);loadError="";setConnection("ok","Google Sheets conectado");renderAll();
+  await api("/health");const [t,p]=await Promise.all([api("/trips"),api("/passes")]);trips=mapRows(t.rows);passes=mapPassRows(p.rows);applyMapCache();loadError="";setConnection("ok","Google Sheets conectado");renderAll();enrichLegacyTrips().catch(()=>{});
  }catch(e){loadError=e.message;setConnection("bad",e.message);renderAll();toast(e.message)}
 }
 function totalDuration(){return trips.reduce((s,t)=>s+(number(t.durationMin)||0),0)}
@@ -442,11 +443,28 @@ async function renderMap(key,mode){
  }
  if(points.length){const bounds=L.latLngBounds(points);map.fitBounds(bounds.pad(.15),{maxZoom:key==="stations"?11:7})}else map.setView([40.2,-3.7],5);
 }
+function mapCacheKey(t){return [dateInput(t.date),norm(t.origin),norm(t.destination),norm(t.fleet)].join("|")}
+function readMapCache(){return safeJson(localStorage.getItem(GEO_STORAGE),{})}
+function applyMapCache(){const cache=readMapCache();trips.forEach(t=>{const x=cache[mapCacheKey(t)];if(x)Object.assign(t,x)})}
 async function geocodePlace(place){
  const k=norm(place);if(geoCache.has(k))return geoCache.get(k);
+ const cache=readMapCache();if(cache["place:"+k]){geoCache.set(k,cache["place:"+k]);return cache["place:"+k]}
+ const wait=Math.max(0,1100-(Date.now()-lastGeoLookup));if(wait)await new Promise(resolve=>setTimeout(resolve,wait));lastGeoLookup=Date.now();
  const result=await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=1&q="+encodeURIComponent(place)).then(r=>r.ok?r.json():[]).catch(()=>[]);
  if(!result.length)return null;
- const x=result[0],v={lat:number(x.lat),lon:number(x.lon),country:x.address?.country||"",countryCode:x.address?.country_code||""};geoCache.set(k,v);return v;
+ const x=result[0],v={lat:number(x.lat),lon:number(x.lon),country:x.address?.country||"",countryCode:x.address?.country_code||""};geoCache.set(k,v);cache["place:"+k]=v;localStorage.setItem(GEO_STORAGE,JSON.stringify(cache));return v;
+}
+async function enrichLegacyTrips(){
+ if(!accessToken)return;const cache=readMapCache();let changed=false;
+ for(const t of trips){
+  const needsA=t.originLat===""||t.originLon==="",needsB=t.destinationLat===""||t.destinationLon==="";
+  if(needsA){const p=await geocodePlace(t.origin+(t.originCountry?", "+t.originCountry:""));if(p){t.originLat=p.lat;t.originLon=p.lon;if(!t.originCountry)t.originCountry=p.country;changed=true}}
+  if(needsB){const p=await geocodePlace(t.destination+(t.destinationCountry?", "+t.destinationCountry:""));if(p){t.destinationLat=p.lat;t.destinationLon=p.lon;if(!t.destinationCountry)t.destinationCountry=p.country;changed=true}}
+  if(t.originLat!==""&&t.originLon!==""&&t.destinationLat!==""&&t.destinationLon!==""&&!t.routeGeometry){const route=await roadRoute({lat:t.originLat,lon:t.originLon},{lat:t.destinationLat,lon:t.destinationLon});if(route){t.routeGeometry=JSON.stringify(route.geometry);if(t.distanceKm==="")t.distanceKm=route.distanceKm;changed=true}}
+  if(t.durationMin===""&&t.departure&&t.arrival){const d=timeDiff(t.departure,t.arrival);if(d!==""){t.durationMin=d;changed=true}}
+  if(changed)cache[mapCacheKey(t)]={originLat:t.originLat,originLon:t.originLon,destinationLat:t.destinationLat,destinationLon:t.destinationLon,originCountry:t.originCountry,destinationCountry:t.destinationCountry,routeGeometry:t.routeGeometry,distanceKm:t.distanceKm,durationMin:t.durationMin};
+ }
+ if(changed){localStorage.setItem(GEO_STORAGE,JSON.stringify(cache));renderAll()}
 }
 async function roadRoute(a,b){
  if(!a||!b)return null;
