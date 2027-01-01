@@ -235,7 +235,7 @@ const SHEET_ID="1pTyMWK1HZ2Xg0sawaMkRMb9Icr0KgrDTba5mErFrXbY";
 const CLIENT_ID="973272735377-1clta3tm4ddn6t296cvcg6j2crtlf7ld.apps.googleusercontent.com";
 const SHEET_SCOPE="https://www.googleapis.com/auth/spreadsheets";
 const DEFAULT_DATE=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Madrid"});
-const TRIP_HEADERS=["Nº viaje","Fecha","Operador","Origen","Destino","Modelo vehículo","Calca","Matrícula","Precio billete","Notas","Hora salida prevista","Hora llegada prevista","Duración","Distancia (km)","País origen","País destino","Paradas intermedias (manual)","Retraso salida (min)","Retraso llegada (min)","Tipo asiento","Abono utilizado","Coste imputado","Moneda","Latitud origen","Longitud origen","Latitud destino","Longitud destino","Hora salida real","Hora llegada real","Ruta carretera (GeoJSON)","Número operador","Identificador anterior (sin clasificar)"];
+const TRIP_HEADERS=["Nº viaje","Fecha","Operador","Origen","Destino","Modelo vehículo","Calca","Matrícula","Precio billete","Notas","Hora salida prevista","Hora llegada prevista","Duración","Distancia (km)","País origen","País destino","Paradas intermedias (manual)","Retraso salida (min)","Retraso llegada (min)","Tipo asiento","Abono utilizado","Gasto del billete","Moneda","Latitud origen","Longitud origen","Latitud destino","Longitud destino","Hora salida real","Hora llegada real","Ruta carretera (GeoJSON)","Número operador","Identificador anterior (sin clasificar)"];
 const PASS_HEADERS=["ID","Nombre","Precio","Moneda","Fecha inicio","Fecha fin","Duración días","Operador","Notas"];
 const STOP_HEADERS=["ID","Nombre","Localidad","País","Notas"];
 const VEHICLE_HEADERS=["ID","Operador","Calca","Matrícula","Modelo"];
@@ -314,7 +314,7 @@ async function browserSheetsRequest(path,options){
    for(const old of rows.slice(1)){
     const row=Array(TRIP_HEADERS.length).fill("");
     row[0]=old[0]||"";row[1]=old[1]||"";row[2]=old[2]||"";row[3]=old[3]||"";row[4]=old[4]||"";row[5]=old[5]||"";
-    row[8]=old[7]||"";row[9]=old[8]||"";row[10]=old[9]||"";row[11]=old[10]||"";row[12]=formatDurationCell(old[11]||"");row[13]=old[12]||"";
+    row[8]=old[7]===undefined||old[7]===""?0:old[7];row[9]=old[8]||"";row[10]=old[9]||"";row[11]=old[10]||"";row[12]=formatDurationCell(old[11]||"");row[13]=old[12]||"";
     row[14]=old[13]||"";row[15]=old[14]||"";row[16]=normalizeStopsCell(old[15]||"",old[3]||"",old[4]||"");
     row[17]=old[16]||"";row[18]=old[17]||"";row[19]=old[18]||"";row[20]=old[19]||"";row[21]=old[20]||"";row[22]=old[21]||"";
     row[23]=old[22]||"";row[24]=old[23]||"";row[25]=old[24]||"";row[26]=old[25]||"";row[27]=old[26]||"";row[28]=old[27]||"";
@@ -635,7 +635,7 @@ async function resolveTripRoute(d){
 function resetForm(){
  $("trip-form").reset();$("date").value=DEFAULT_DATE;$("departure").value="10:00";$("edit-row").value="";editingRow=null;
  $("form-title").textContent="Añadir trayecto";$("save").textContent="Guardar trayecto";$("cancel-edit").classList.add("hidden");
- $("legacy-vehicle-note").classList.add("hidden");$("inline-vehicle-form").classList.add("hidden");$("vehicle-search").value="";updateDuration();
+ $("legacy-vehicle-note").classList.add("hidden");$("inline-vehicle-form").classList.add("hidden");$("vehicle-search").value="";$("vehicle-search-results").innerHTML="";$("vehicle-search-results").classList.add("hidden");updateDuration();
 }
 function updateDuration(){const dep=$("departure-plan").value||$("departure").value,arr=$("arrival-plan").value,d=timeDiff(dep,arr);$("duration").value=d===""?"":fmtDuration(d);}
 function parseTicketPrice(value){
@@ -652,7 +652,7 @@ function formValues(){
  return d;
 }
 function tripValues(d,tripNo){
- return [tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.calca,d.registration,d.price,d.notes,d.departure,d.arrival,d.durationMin,d.distanceKm,d.originCountry,d.destinationCountry,(d.stops||[]).map(s=>s.name).join(" → "),d.departureDelay,d.arrivalDelay,d.seat,d.passName,d.cost,d.currency,d.originLat,d.originLon,d.destinationLat,d.destinationLon,d.actualDeparture,d.actualArrival,d.routeGeometry,d.operatorNumber,d.legacyFleet||""];
+ return [tripNo,d.date,d.operator,d.origin,d.destination,d.vehicle,d.calca,d.registration,d.price,d.notes,d.departure,d.arrival,formatDurationCell(d.durationMin),d.distanceKm,d.originCountry,d.destinationCountry,(d.stops||[]).map(s=>s.name).join(" → "),d.departureDelay,d.arrivalDelay,d.seat,d.passName,d.cost,d.currency,d.originLat,d.originLon,d.destinationLat,d.destinationLon,d.actualDeparture,d.actualArrival,d.routeGeometry,d.operatorNumber,d.legacyFleet||""];
 }
 async function saveTrip(e){
  e.preventDefault();if(!$("trip-form").reportValidity())return;if(!accessToken){toast("Conecta Google antes de guardar.");return}
