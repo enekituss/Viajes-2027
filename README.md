@@ -1,103 +1,86 @@
 # Viajes · 2027
 
-Panel personal para registrar viajes en transporte público, consultar estadísticas y completar recorridos de ALSA con sus horarios GTFS.
+Panel personal para registrar viajes en autobús, visualizar recorridos y consultar estadísticas detalladas.
 
 ## Estructura
 
-- `index.html`: aplicación web responsive.
-- `worker/src/index.js`: proxy temporal para obtener el feed GTFS de ALSA.
-- `worker/wrangler.toml`: configuración de despliegue.
-- `worker/package.json`: comandos y dependencia de Wrangler.
+- \`index.html\`: aplicación web.
+- \`worker/src/index.js\`: proxy de descarga del GTFS de ALSA.
+- \`worker/wrangler.toml\`: configuración de Cloudflare Workers.
 
-La hoja utiliza la pestaña **Línea Regular** y conserva sus nueve columnas originales (A:I). El itinerario de paradas recuperado del GTFS se añade al campo **Notas**.
+## Google Sheets
 
-## 1. Google Sheets: inicio de sesión directo
+La aplicación se conecta directamente con Google Sheets desde el navegador mediante Google Identity Services. Los viajes se guardan en la pestaña **Línea Regular** y los abonos en la pestaña **Abonos**. La autorización se realiza desde el botón **Conectar Google**.
 
-La conexión con Google funciona directamente desde el navegador mediante Google Identity Services y la misma autorización OAuth que utilizaba la versión anterior.
+No se necesita una cuenta de servicio de Google para la versión actual del panel.
 
-1. Abre la web publicada.
-2. Pulsa **Conectar Google**.
-3. Inicia sesión con la cuenta que tiene permisos de edición en la hoja.
-4. La aplicación lee la pestaña `Línea Regular`. Cada alta, edición o eliminación se escribe directamente en Google Sheets.
+## Conectar el GTFS oficial de ALSA
 
-No se necesita Cloudflare ni una cuenta de servicio de Google para leer o guardar viajes. La hoja permanece privada. Al abrir una nueva sesión del navegador, puede ser necesario volver a iniciar sesión con Google.
+El buscador utiliza el feed oficial de ALSA publicado desde el Punto de Acceso Nacional español. El identificador de Mobility Database es \`mdb-2825\`; si esa descarga no está disponible, el Worker prueba el espejo actual del mismo feed en Transitland. La ficha de Mobility Database identifica ALSA como feed oficial y muestra cobertura en España, Andorra y Francia. [Ficha del feed](https://mobilitydatabase.org/feeds/gtfs/mdb-2825).
 
-## 2. Consulta de servicios y paradas ALSA
+El Worker transmite el ZIP al navegador y la aplicación lo procesa en memoria con JSZip. No se guarda el ZIP en Google Sheets ni en una base de datos. El GTFS contiene **horarios programados**, no GPS en directo ni confirmación de los retrasos reales.
 
-La web consulta el feed GTFS de ALSA publicado desde el [Punto de Acceso Nacional](https://nap.transportes.gob.es/ConjuntoDato/Detail/932), cuya ficha se localiza en [Mobility Database](https://mobilitydatabase.org/feeds/gtfs/mdb-2825).
+### 1. Desplegar el Worker en Cloudflare
 
-El feed se obtiene **cuando el usuario pulsa Buscar servicio y paradas ALSA**. El proceso es:
+Abre una terminal en la carpeta del proyecto y ejecuta:
 
-1. El Worker consulta la ficha de ALSA y obtiene la URL del ZIP vigente.
-2. El ZIP se transmite al navegador y se procesa en memoria con JSZip.
-3. La aplicación consulta paradas, viajes, calendario y horarios para la fecha seleccionada.
-4. Muestra los servicios que pasan por origen y destino en ese orden, próximos a la hora indicada.
-5. Al seleccionar un servicio, añade línea, horarios y todas las paradas del tramo a las notas del viaje.
-
-**No se guarda el ZIP en disco, en Google Sheets ni en una base de datos.** El Worker responde con `Cache-Control: no-store`; el navegador conserva los datos ya procesados solo en memoria durante esa sesión de la página, para no repetir la descarga si se hacen varias búsquedas. Al recargar o cerrar la página, esa copia temporal desaparece.
-
-El buscador admite una diferencia máxima de tres horas entre la hora indicada y la salida programada. El GTFS contiene **horarios programados**, no posiciones GPS ni confirmación de que el servicio real haya efectuado cada parada.
-
-### Configurar el proxy GTFS en Cloudflare
-
-Google Sheets no depende de este proxy. Cloudflare se utiliza únicamente para obtener el ZIP de Mobility Database evitando problemas CORS del navegador.
-
-Desde la carpeta `worker`:
-
-```bash
+\`\`\`bash
+cd worker
 npm install
 npx wrangler login
 npx wrangler secret put APP_ACCESS_KEY
 npm run deploy
-```
+\`\`\`
 
-Crea una clave larga y aleatoria para `APP_ACCESS_KEY`. No la subas a GitHub.
+Cuando Wrangler solicite el valor de \`APP_ACCESS_KEY\`, introduce una clave larga y aleatoria. No la publiques en GitHub ni la compartas en capturas. El Worker ya tiene configurado:
 
-En Cloudflare, configura también la variable `ALLOWED_ORIGIN` con el origen exacto de la web publicada, por ejemplo:
+- Nombre: \`viajes-2027-api\`
+- Origen web autorizado: \`https://enekituss.github.io\`
 
-`https://enekituss.github.io`
+El Worker no necesita credenciales de Google para descargar el GTFS. La conexión de la hoja de cálculo se realiza directamente desde la web.
 
-Al terminar el despliegue, Wrangler mostrará una URL parecida a:
+Al terminar \`npm run deploy\`, Wrangler mostrará la dirección pública de tu Worker. Será parecida a:
 
-`https://viajes-2027-api.TU-CUENTA.workers.dev`
+\`\`\`text
+https://viajes-2027-api.TU-SUBDOMINIO.workers.dev
+\`\`\`
 
-En la web, abre **Ajustes → GTFS oficial de ALSA** y configura:
-- URL del servidor: la URL del Worker terminada en `/api`.
-- Clave de acceso: el valor de `APP_ACCESS_KEY`.
+### 2. Configurarlo en Viajes 2027
 
-Esta configuración se guarda localmente en el navegador y solo sirve para el proxy GTFS. No interviene en la conexión con Google Sheets.
+Entra en la web y abre **Ajustes → GTFS de ALSA**:
 
-## 3. Estructura de Google Sheets
+1. En **URL del servidor GTFS**, pega la dirección de tu Worker añadiendo \`/api\` al final. Ejemplo: \`https://viajes-2027-api.TU-SUBDOMINIO.workers.dev/api\`.
+2. En **Clave de acceso del proxy**, pega exactamente el mismo valor que has guardado como \`APP_ACCESS_KEY\` en Cloudflare.
+3. Pulsa **Guardar servidor GTFS**.
+4. Pulsa **Probar conexión con GTFS de ALSA**.
 
-Se usa la pestaña `Línea Regular`:
+La aplicación debe confirmar que ha cargado miles de paradas. Después, en **Añadir trayecto**, podrás elegir origen, destino, fecha y hora y pulsar **Buscar conexiones ALSA (GTFS)**.
 
-| Columna | Campo |
-|---|---|
-| A | Número del viaje |
-| B | Fecha |
-| C | Operador |
-| D | Origen |
-| E | Destino |
-| F | Vehículo |
-| G | Calca / matrícula |
-| H | Precio |
-| I | Notas |
+### 3. Resolver errores habituales
 
-Los viajes se leen, añaden, editan y eliminan directamente en esa pestaña. Las empresas de ALSA se agrupan como **ALSA** en las estadísticas.
+- **HTTP 401 / Clave incorrecta:** el valor de la web no coincide con el secreto \`APP_ACCESS_KEY\` del Worker.
+- **Error CORS / Origen no autorizado:** revisa que \`ALLOWED_ORIGIN\` sea exactamente \`https://enekituss.github.io\`, sin la ruta \`/Viajes-2027/\` ni una barra final.
+- **No se ha podido descargar el GTFS:** el Worker intenta Mobility Database y después el espejo de Transitland. Si ambos fallan, prueba de nuevo más tarde.
+- **El test funciona pero no hay conexiones:** comprueba la fecha y la hora del servicio; el GTFS no cubre todos los servicios especiales o cambios de última hora.
+
+La clave que guardas en Ajustes se almacena localmente en ese navegador. No la añadas a archivos del repositorio.
+
+## Estructura de datos
+
+La pestaña **Línea Regular** conserva sus nueve columnas originales y amplía el registro con horarios, duración, distancia, países, paradas, retrasos, asiento, abono, coste, moneda, coordenadas, geometría de carretera y número de operador.
+
+La pestaña **Abonos** registra nombre, precio, moneda, fechas de vigencia, duración, operador y notas.
+
+Las estadísticas agrupan todas las empresas del grupo ALSA bajo **ALSA**.
+
+## Atribución de datos
+
+El feed procede del Punto de Acceso Nacional del Ministerio de Transportes (MITRAMS). Consulta [transportes.gob.es](https://www.transportes.gob.es/) y la [licencia de datos](https://nap.transportes.gob.es/licencia-datos).
 
 ## Desarrollo local
 
-```bash
+\`\`\`bash
 cd worker
 npm install
 npm run dev
-```
-
-Para probar la web desde otro origen, ajusta `ALLOWED_ORIGIN` en `wrangler.toml` al origen exacto desde el que la abras.
-
-## Seguridad
-
-- No incluyas claves privadas ni contraseñas en archivos versionados.
-- Mantén la hoja privada y autoriza solo la cuenta de Google que tenga que utilizar la aplicación.
-- El proxy GTFS exige `X-App-Key` y limita las solicitudes del navegador al origen indicado en `ALLOWED_ORIGIN`.
-- La clave del proxy se guarda localmente en el navegador; no reutilices una contraseña importante.
+\`\`\`
