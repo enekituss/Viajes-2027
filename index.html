@@ -136,12 +136,12 @@
       <label class="field"><span>Hora de llegada real</span><input id="arrival-actual" type="time"></label>
       <label class="field"><span>Retraso / adelanto a la salida (min; negativo = adelanto)</span><input id="departure-delay" type="number" step="1" placeholder="0"></label>
       <label class="field"><span>Retraso / adelanto a la llegada (min; negativo = adelanto)</span><input id="arrival-delay" type="number" step="1" placeholder="0"></label>
-      <label class="field"><span>Duración del viaje (minutos)</span><input id="duration" type="number" min="0" step="1" placeholder="Se calcula con las horas" readonly></label>
+      <label class="field"><span>Duración del viaje (minutos)</span><input id="duration" type="text" placeholder="Se calcula con las horas" readonly></label>
       <label class="field"><span>Distancia recorrida (km)</span><input id="distance" type="number" min="0" step="0.1" placeholder="Introduce la distancia manualmente"></label>
      </div>
      <div class="section-kicker">03 · OPERADOR Y AUTOBÚS</div>
      <div class="trip-form-grid">
-      <div class="field full"><span>Buscar vehículo guardado por matrícula o calca</span><input id="vehicle-search" list="vehicle-options" autocomplete="off" spellcheck="false" placeholder="Escribe una matrícula o una calca"><datalist id="vehicle-options"></datalist><small class="formhint">Al seleccionar un vehículo guardado se completarán operador, calca, matrícula y modelo.</small><button type="button" class="btn ghost" id="toggle-inline-vehicle">＋ Registrar un vehículo nuevo aquí</button><div id="inline-vehicle-form" class="inline-catalog hidden"><div class="trip-form-grid"><label class="field"><span>Empresa operadora *</span><input id="quick-vehicle-operator" placeholder="ALSA, Soto y Alonso..." maxlength="100"></label><label class="field"><span>Modelo *</span><input id="quick-vehicle-model" placeholder="Setra S 519 HD..." maxlength="120"></label><label class="field"><span>Calca</span><input id="quick-vehicle-calca" placeholder="Número de flota" maxlength="60"></label><label class="field"><span>Matrícula</span><input id="quick-vehicle-registration" placeholder="1234 ABC" maxlength="20"></label><div class="field full inline-catalog-actions"><button type="button" class="btn primary" id="save-inline-vehicle">Guardar y seleccionar vehículo</button><button type="button" class="btn" id="cancel-inline-vehicle">Cancelar</button></div></div></div></div>
+      <div class="field full"><span>Buscar vehículo guardado por matrícula o calca</span><input id="vehicle-search" autocomplete="off" spellcheck="false" placeholder="Escribe una matrícula o una calca"><div id="vehicle-search-results" class="catalog-list hidden"></div><small class="formhint">Al seleccionar un vehículo guardado se completarán operador, calca, matrícula y modelo.</small><button type="button" class="btn ghost" id="toggle-inline-vehicle">＋ Registrar un vehículo nuevo aquí</button><div id="inline-vehicle-form" class="inline-catalog hidden"><div class="trip-form-grid"><label class="field"><span>Empresa operadora *</span><input id="quick-vehicle-operator" placeholder="ALSA, Soto y Alonso..." maxlength="100"></label><label class="field"><span>Modelo *</span><input id="quick-vehicle-model" placeholder="Setra S 519 HD..." maxlength="120"></label><label class="field"><span>Calca</span><input id="quick-vehicle-calca" placeholder="Número de flota" maxlength="60"></label><label class="field"><span>Matrícula</span><input id="quick-vehicle-registration" placeholder="1234 ABC" maxlength="20"></label><div class="field full inline-catalog-actions"><button type="button" class="btn primary" id="save-inline-vehicle">Guardar y seleccionar vehículo</button><button type="button" class="btn" id="cancel-inline-vehicle">Cancelar</button></div></div></div></div>
       <label class="field"><span>Operador de autobús *</span><input id="operator" required placeholder="Escribe el operador" maxlength="100" autocomplete="off" spellcheck="false"></label>
       <label class="field"><span>Número de operador / servicio</span><input id="operator-number" placeholder="Línea, número de servicio..." maxlength="100"></label>
       <label class="field"><span>Calca del autobús</span><input id="calca" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Introduce la calca"></label>
@@ -152,7 +152,6 @@
      <div class="section-kicker">04 · PRECIO, DESCUENTOS Y ABONOS</div>
      <div class="trip-form-grid">
       <label class="field"><span>Precio del billete (€)</span><input id="ticket-price" type="text" inputmode="decimal" pattern="[0-9]+(,[0-9]{1,2})?" placeholder="0,00" autocomplete="off" title="Usa coma para los decimales, por ejemplo 12,50"></label>
-      <label class="field"><span>Coste imputado a este trayecto</span><input id="cost" type="number" min="0" step="0.01" placeholder="0,00"></label>
       <label class="field"><span>Moneda</span><select id="currency"><option value="EUR">Euro (€)</option><option value="GBP">Libra (£)</option><option value="CHF">Franco suizo (CHF)</option><option value="USD">Dólar ($)</option></select></label>
       <label class="field"><span>¿Has usado algún abono?</span><select id="pass-used"><option value="">No he usado ningún abono</option></select></label>
      </div>
@@ -532,7 +531,7 @@ function renderCatalogs(){
  $("stop-list").innerHTML=stops.length?stops.map(x=>'<div class="catalog-item"><div><b>'+esc(x.name)+'</b><small>'+esc([x.city,x.country,x.notes].filter(Boolean).join(" · ")||"Sin detalles adicionales")+'</small></div><button type="button" data-delete-stop="'+x.row+'">Eliminar</button></div>').join(""):'<div class="catalog-empty">Todavía no hay paradas guardadas.</div>';
  $("fleet-list").innerHTML=fleetVehicles.length?fleetVehicles.map(v=>'<div class="catalog-item"><div><b>'+esc([v.calca&&"Calca: "+v.calca,v.registration&&"Matrícula: "+v.registration].filter(Boolean).join(" · "))+'</b><small>'+esc([v.operator,v.model].filter(Boolean).join(" · "))+'</small></div><button type="button" data-delete-vehicle="'+v.row+'">Eliminar</button></div>').join(""):'<div class="catalog-empty">Todavía no hay vehículos guardados.</div>';
  $("stop-options").innerHTML=stops.map(x=>'<option value="'+esc(x.name)+'" label="'+esc([x.city,x.country].filter(Boolean).join(", "))+'"></option>').join("");
- const options=[];fleetVehicles.forEach(v=>{const label=vehicleLabel(v);if(v.registration)options.push('<option value="'+esc(v.registration)+'" label="'+esc(label)+'"></option>');if(v.calca&&norm(v.calca)!==norm(v.registration))options.push('<option value="'+esc(v.calca)+'" label="'+esc(label)+'"></option>')});$("vehicle-options").innerHTML=options.join("");
+
 }
 function renderAll(){
  stats();renderTable();renderTripStats();renderStations();renderOperators();renderExpenses();renderVehicles();renderPasses();renderCatalogs();
@@ -638,7 +637,7 @@ function resetForm(){
  $("form-title").textContent="Añadir trayecto";$("save").textContent="Guardar trayecto";$("cancel-edit").classList.add("hidden");
  $("legacy-vehicle-note").classList.add("hidden");$("inline-vehicle-form").classList.add("hidden");$("vehicle-search").value="";updateDuration();
 }
-function updateDuration(){const dep=$("departure-plan").value||$("departure").value,arr=$("arrival-plan").value,d=timeDiff(dep,arr);$("duration").value=d===""?"":d;}
+function updateDuration(){const dep=$("departure-plan").value||$("departure").value,arr=$("arrival-plan").value,d=timeDiff(dep,arr);$("duration").value=d===""?"":fmtDuration(d);}
 function parseTicketPrice(value){
  const s=String(value??"").trim();if(!s)return 0;
  if(!/^[0-9]+(,[0-9]{1,2})?$/.test(s))throw new Error("El precio del billete debe usar coma decimal, por ejemplo 12,50. No utilices puntos.");
@@ -646,10 +645,10 @@ function parseTicketPrice(value){
 }
 function formValues(){
  const row=Number($("edit-row").value),old=row?trips.find(t=>t.row===row):null;
- const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:$("operator").value.trim(),operatorNumber:$("operator-number").value.trim(),calca:$("calca").value.trim(),registration:$("registration").value.trim(),legacyFleet:old?.legacyFleet||"",vehicle:$("vehicle").value.trim(),price:parseTicketPrice($("ticket-price").value),cost:parsePrice($("cost").value),currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:timeDiff($("departure-plan").value||$("departure").value,$("arrival-plan").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
+ const ticketPrice=parseTicketPrice($("ticket-price").value);
+ const d={date:$("date").value,departure:$("departure-plan").value||$("departure").value,arrival:$("arrival-plan").value,origin:$("origin").value.trim(),destination:$("destination").value.trim(),originCountry:$("origin-country").value.trim(),destinationCountry:$("destination-country").value.trim(),operator:$("operator").value.trim(),operatorNumber:$("operator-number").value.trim(),calca:$("calca").value.trim(),registration:$("registration").value.trim(),legacyFleet:old?.legacyFleet||"",vehicle:$("vehicle").value.trim(),price:ticketPrice,cost:ticketPrice,currency:$("currency").value,passName:$("pass-used").value,seat:$("seat").value,notes:$("notes").value.trim(),durationMin:timeDiff($("departure-plan").value||$("departure").value,$("arrival-plan").value),distanceKm:$("distance").value===""?"":number($("distance").value),departureDelay:$("departure-delay").value,arrivalDelay:$("arrival-delay").value,actualDeparture:$("departure-actual").value,actualArrival:$("arrival-actual").value,originLat:"",originLon:"",destinationLat:"",destinationLon:"",routeGeometry:"",stops:parseStops()};
  if(!d.calca&&!d.registration)throw new Error("Introduce al menos una identificación del autobús: calca o matrícula.");
- if(d.price!==""&&d.price<0||d.cost!==""&&d.cost<0)throw new Error("Los importes no pueden ser negativos.");
- if(d.cost===""&&!d.passName&&d.price!=="")d.cost=d.price;
+ if(d.price<0)throw new Error("El precio del billete no puede ser negativo.");
  return d;
 }
 function tripValues(d,tripNo){
@@ -668,8 +667,8 @@ async function saveTrip(e){
 }
 function editTrip(row){
  const t=trips.find(x=>x.row===row);if(!t)return;editingRow=row;$("edit-row").value=row;
- const fields={"date":dateInput(t.date),"origin":t.origin,"destination":t.destination,"origin-country":t.originCountry,"destination-country":t.destinationCountry,"departure":t.departure,"arrival-plan":t.arrival,"departure-plan":t.departure,"departure-actual":t.actualDeparture,"arrival-actual":t.actualArrival,"departure-delay":t.departureDelay,"arrival-delay":t.arrivalDelay,"duration":t.durationMin,"distance":t.distanceKm,"operator":t.operator,"operator-number":t.operatorNumber,"calca":t.calca,"registration":t.registration,"vehicle":t.vehicle,"ticket-price":t.price===""?"":String(t.price).replace(".",","),"cost":t.cost,"currency":t.currency,"pass-used":t.passName,"seat":t.seat,"notes":t.notes};
- Object.entries(fields).forEach(([k,v])=>$(k).value=v??"");$("stops-text").value=(t.stops||[]).map(s=>s.name).join("\n");const savedVehicle=fleetVehicles.find(v=>(t.registration&&norm(v.registration)===norm(t.registration))||(t.calca&&norm(v.calca)===norm(t.calca)));$("vehicle-search").value=savedVehicle?(savedVehicle.registration||savedVehicle.calca):"";
+ const fields={"date":dateInput(t.date),"origin":t.origin,"destination":t.destination,"origin-country":t.originCountry,"destination-country":t.destinationCountry,"departure":t.departure,"arrival-plan":t.arrival,"departure-plan":t.departure,"departure-actual":t.actualDeparture,"arrival-actual":t.actualArrival,"departure-delay":t.departureDelay,"arrival-delay":t.arrivalDelay,"duration":t.durationMin===""?"":fmtDuration(t.durationMin),"distance":t.distanceKm,"operator":t.operator,"operator-number":t.operatorNumber,"calca":t.calca,"registration":t.registration,"vehicle":t.vehicle,"ticket-price":t.price===""?"":String(t.price).replace(".",","),"cost":t.cost,"currency":t.currency,"pass-used":t.passName,"seat":t.seat,"notes":t.notes};
+ Object.entries(fields).forEach(([k,v])=>$(k).value=v??"");$("stops-text").value=(t.stops||[]).map(s=>s.name).join("\n");const savedVehicle=fleetVehicles.find(v=>(t.registration&&norm(v.registration)===norm(t.registration))||(t.calca&&norm(v.calca)===norm(t.calca)));$("vehicle-search").value=savedVehicle?[savedVehicle.calca,savedVehicle.registration].filter(Boolean).join(" · "):"";
  const note=$("legacy-vehicle-note");note.classList.toggle("hidden",!t.legacyFleet);note.textContent=t.legacyFleet?"Identificador antiguo sin clasificar: "+t.legacyFleet+". Comprueba si corresponde a una calca o matrícula e introdúcelo en el campo adecuado antes de guardar.":"";
  updateDuration();$("form-title").textContent="Editar trayecto";$("save").textContent="Guardar cambios";$("cancel-edit").classList.remove("hidden");showView("add");window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -713,16 +712,24 @@ async function saveFleetVehicle(e){
 async function saveInlineVehicle(){
  try{
   const v=vehicleFormValues("quick-vehicle");await createVehicleRecord(v);
-  $("operator").value=v.operator;$("calca").value=v.calca;$("registration").value=v.registration;$("vehicle").value=v.model;$("vehicle-search").value=v.registration||v.calca;
+  $("operator").value=v.operator;$("calca").value=v.calca;$("registration").value=v.registration;$("vehicle").value=v.model;$("vehicle-search").value=[v.calca,v.registration].filter(Boolean).join(" · ");$("vehicle-search-results").innerHTML="";$("vehicle-search-results").classList.add("hidden");
   $("inline-vehicle-form").classList.add("hidden");
   ["quick-vehicle-operator","quick-vehicle-model","quick-vehicle-calca","quick-vehicle-registration"].forEach(id=>$(id).value="");
   await loadAll();toast("Vehículo guardado y seleccionado para este trayecto.");
  }catch(err){toast(err.message)}
 }
-function fillVehicleFromSearch(){
- const q=norm($("vehicle-search").value);if(!q)return;
- const v=fleetVehicles.find(x=>norm(x.registration)===q||norm(x.calca)===q);if(!v)return;
+function renderVehicleSearchResults(){
+ const q=norm($("vehicle-search").value),box=$("vehicle-search-results");
+ if(!q){box.innerHTML="";box.classList.add("hidden");return}
+ const found=fleetVehicles.filter(v=>norm([v.calca,v.registration,v.operator,v.model].join(" ")).includes(q));
+ box.classList.remove("hidden");
+ box.innerHTML=found.length?found.map(v=>'<button type="button" class="catalog-item" style="width:100%;text-align:left;color:var(--text)" data-select-vehicle="'+v.row+'"><div><b>'+esc([v.calca&&"Calca: "+v.calca,v.registration&&"Matrícula: "+v.registration].filter(Boolean).join(" · "))+'</b><small>'+esc([v.operator,v.model].filter(Boolean).join(" · "))+'</small></div><span class="pill-note">Seleccionar</span></button>').join(""):'<div class="catalog-empty">No se ha encontrado ese vehículo. Puedes registrarlo aquí mismo.</div>';
+}
+function selectVehicle(row){
+ const v=fleetVehicles.find(x=>x.row===row);if(!v)return;
  $("operator").value=v.operator;$("calca").value=v.calca;$("registration").value=v.registration;$("vehicle").value=v.model;
+ $("vehicle-search").value=[v.calca,v.registration].filter(Boolean).join(" · ");
+ $("vehicle-search-results").innerHTML="";$("vehicle-search-results").classList.add("hidden");
 }
 async function deleteVehicle(row){
  const v=fleetVehicles.find(x=>x.row===row);if(!v||!confirm("¿Eliminar el vehículo «"+vehicleLabel(v)+"» del catálogo? Los trayectos ya guardados conservarán sus datos."))return;
@@ -737,7 +744,7 @@ function bindEvents(){
  $("pass-form").addEventListener("submit",savePass);$("pass-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-pass]");if(b)deletePass(Number(b.dataset.deletePass))});
  $("stop-form").addEventListener("submit",saveStop);$("stop-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-stop]");if(b)deleteStop(Number(b.dataset.deleteStop))});
  $("fleet-form").addEventListener("submit",saveFleetVehicle);$("fleet-list").addEventListener("click",e=>{const b=e.target.closest("[data-delete-vehicle]");if(b)deleteVehicle(Number(b.dataset.deleteVehicle))});
- $("vehicle-search").addEventListener("change",fillVehicleFromSearch);$("vehicle-search").addEventListener("input",fillVehicleFromSearch);
+ $("vehicle-search").addEventListener("input",renderVehicleSearchResults);$("vehicle-search-results").addEventListener("click",e=>{const b=e.target.closest("[data-select-vehicle]");if(b)selectVehicle(Number(b.dataset.selectVehicle))});
  $("toggle-inline-vehicle").addEventListener("click",()=>$("inline-vehicle-form").classList.toggle("hidden"));$("cancel-inline-vehicle").addEventListener("click",()=>$("inline-vehicle-form").classList.add("hidden"));$("save-inline-vehicle").addEventListener("click",saveInlineVehicle);
  $("add-stop").addEventListener("click",()=>{const name=$("stop-picker").value.trim();if(!name){toast("Selecciona o escribe una parada.");return}const current=parseStops().map(x=>x.name);if(current.some(x=>norm(x)===norm(name))){toast("Esa parada ya está añadida.");return}current.push(name);$("stops-text").value=current.join("\n");$("stop-picker").value="";});
  $("fallback-connect").addEventListener("click",startBrowserAuth);$("connect-google").addEventListener("click",()=>{if(localStorage.getItem(GOOGLE_AUTH_KEY)==="1")disconnectGoogle();else startBrowserAuth()});
