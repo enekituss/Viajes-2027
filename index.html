@@ -595,13 +595,27 @@ async function findAlsaServices(){
   const ot=new Map(),dt=new Map(),stopRows=rowsWithHeader(data.stopTimesText),h=stopRows.headers;
   for(const r of stopRows.rows){const sid=value(r,h,"stop_id"),tid=value(r,h,"trip_id"),seq=Number(value(r,h,"stop_sequence"));if(originIds.has(sid)){if(!ot.has(tid))ot.set(tid,[]);ot.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}if(destinationIds.has(sid)){if(!dt.has(tid))dt.set(tid,[]);dt.get(tid).push({seq,arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}}
   const requested=timeMinutes(time),candidates=[];
-  for(const [tid,origins] of ot){const trip=data.tripMap.get(tid),destinations=dt.get(tid);if(!trip||!destinations||!serviceIsActive(trip.service,date,data.calendar,data.exceptions))continue;for(const o of origins)for(const d of destinations){if(d.seq<=o.seq)continue;const dep=o.departure||o.arrival,arr=d.arrival||d.departure,delta=Math.abs(timeMinutes(dep)-requested);if(Number.isFinite(delta)&&delta<=720)candidates.push({id:tid,trip,originSeq:o.seq,destSeq:d.seq,departure:dep,arrival:arr,delta})}}
-  if(!candidates.length)throw new Error("No encuentro conexiones en un margen de ±12 horas. Prueba otra fecha o revisa las paradas seleccionadas.");
+  let commonTripCount=0,orderedTripCount=0,activeTripCount=0;
+  for(const [tid,origins] of ot){
+   const trip=data.tripMap.get(tid),destinations=dt.get(tid);
+   if(!trip||!destinations)continue;
+   commonTripCount++;
+   const pairs=[];
+   for(const o of origins)for(const d of destinations)if(d.seq>o.seq)pairs.push({o,d});
+   if(!pairs.length)continue;
+   orderedTripCount++;
+   if(!serviceIsActive(trip.service,date,data.calendar,data.exceptions))continue;
+   activeTripCount++;
+   for(const pair of pairs){const o=pair.o,d=pair.d,dep=o.departure||o.arrival,arr=d.arrival||d.departure,delta=Math.abs(timeMinutes(dep)-requested);if(Number.isFinite(delta)&&delta<=720)candidates.push({id:tid,trip,originSeq:o.seq,destSeq:d.seq,departure:dep,arrival:arr,delta})}
+  }
+  const diagnostic="Diagnóstico GTFS: "+originIds.size+" ID(s) de origen, "+destinationIds.size+" de destino; "+commonTripCount+" servicio(s) pasan por ambas paradas; "+orderedTripCount+" en el orden correcto; "+activeTripCount+" activos en esa fecha.";
+  if(!candidates.length)throw new Error("No hay conexiones dentro de ±12 horas. "+diagnostic);
   candidates.sort((a,b)=>a.delta-b.delta);const chosen=candidates.slice(0,20),calls=new Map(chosen.map(c=>[c.id,[]]));
   for(const r of rowsWithHeader(data.stopTimesText).rows){const tid=value(r,h,"trip_id");if(calls.has(tid))calls.get(tid).push({seq:Number(value(r,h,"stop_sequence")),stopId:value(r,h,"stop_id"),arrival:value(r,h,"arrival_time"),departure:value(r,h,"departure_time")})}
   selectedServices=chosen.map(c=>{const route=data.routeMap.get(c.trip.route)||{},all=(calls.get(c.id)||[]).filter(s=>s.seq>=c.originSeq&&s.seq<=c.destSeq).sort((a,b)=>a.seq-b.seq);const stops=all.map(s=>{const x=data.stopMap.get(s.stopId)||{};return {id:s.stopId,name:x.name||s.stopId,arrival:s.arrival,departure:s.departure,lat:x.lat,lon:x.lon}});return {...c,line:[route.short,route.long].filter(Boolean).join(" · ")||c.trip.route,headsign:c.trip.headsign,stops}});
   $("gtfs-results-wrap").classList.remove("hidden");$("gtfs-results").innerHTML=selectedServices.map((s,i)=>'<article class="service"><div class="servicetop"><div><div class="serviceline">'+esc(s.line)+'</div><div class="serviceinfo">'+esc(s.headsign||"Servicio ALSA")+' · '+s.stops.length+' paradas · '+Math.round(s.delta)+' min de diferencia</div></div><div class="servicetime">'+esc(fmtTime(s.departure))+' → '+esc(fmtTime(s.arrival))+'</div></div><div class="stops-preview">'+s.stops.map(x=>esc(x.name)).join(" → ")+'</div><button class="btn primary" type="button" data-choose-service="'+i+'">Seleccionar conexión</button></article>').join("");
-  $("gtfs-status").textContent=selectedServices.length+" conexión(es) encontradas. Selecciona la que realizaste.";
+  const nearest=chosen[0],gap=Math.round(nearest.delta),gapText=gap<60?gap+" min":Math.floor(gap/60)+" h "+(gap%60)+" min";
+  $("gtfs-status").textContent=selectedServices.length+" conexión(es) encontradas. La más cercana está a "+gapText+" de la hora solicitada. "+diagnostic;
  }catch(e){$("gtfs-status").textContent=e.message;toast(e.message)}finally{btn.disabled=false;btn.textContent="⌕ Buscar conexiones ALSA (GTFS)"}
 }
 function chooseService(i){
